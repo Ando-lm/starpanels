@@ -176,12 +176,12 @@ impl ConfigStore {
     /// Pairing via the one-time code visible in the local admin dashboard / QR. Returns the device
     /// record and the raw token; only the SHA-256 hash is stored.
     pub fn pair(&self, code: &str, device_name: &str, now_ms: i64) -> Result<(DeviceRecord, String), String> {
-        let mut c = self.inner.lock().map_err(|_| "configurazione non disponibile".to_owned())?;
+        let mut c = self.inner.lock().map_err(|_| crate::i18n::t("configuration unavailable", "configurazione non disponibile").to_owned())?;
         if !constant_time_eq(code.trim().as_bytes(), c.pairing_code.as_bytes()) {
-            return Err("Codice di abbinamento non valido o scaduto".to_owned());
+            return Err(crate::i18n::t("Invalid or expired pairing code", "Codice di abbinamento non valido o scaduto").to_owned());
         }
         if c.devices.len() >= MAX_DEVICES {
-            return Err("Troppi dispositivi abbinati: revocane uno dall'Host".to_owned());
+            return Err(crate::i18n::t("Too many paired devices: revoke one from the Host", "Troppi dispositivi abbinati: revocane uno dall'Host").to_owned());
         }
         let token = generate_token();
         let record = DeviceRecord {

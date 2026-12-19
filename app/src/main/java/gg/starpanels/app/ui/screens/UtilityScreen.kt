@@ -1,5 +1,6 @@
 package gg.starpanels.app.ui.screens
 
+import gg.starpanels.app.ui.t
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -81,8 +82,8 @@ fun UtilityScreen(state: UiState, onCommand: (String, Int?) -> Unit, modifier: M
     val ship = snap?.ship
     if (snap == null || ship == null) {
         EmptyTelemetryPanel(
-            title = "Utilità non disponibili",
-            detail = "Luci, carrello, porte, comunicazioni e comandi di emergenza diventano disponibili quando controlli una nave.",
+            title = t("Utility unavailable"),
+            detail = t("Lights, landing gear, doors, comms and emergency commands become available when you control a ship."),
             modifier = modifier,
         )
         return
@@ -117,18 +118,18 @@ private fun ShipUtilitiesCard(
     Panel(modifier = modifier, padding = PaddingValues(horizontal = 15.dp, vertical = 11.dp)) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("Nave")
-                Kicker("comandi allowlisted")
+                Eyebrow(t("Ship"))
+                Kicker(t("allowlisted commands"))
             }
             Spacer(Modifier.height(5.dp))
             UtilityToggleRow(
-                title = "Luci", sub = "luci esterne della nave", icon = Icons.Outlined.Lightbulb,
+                title = t("Lights"), sub = t("exterior ship lights"), icon = Icons.Outlined.Lightbulb,
                 on = lightsOn, action = lightsAction, ctx = ctx, pending = ctx.pending(lightsAction),
                 onCommand = onCommand, modifier = Modifier.weight(0.82f),
             )
             Box(Modifier.fillMaxWidth().height(1.dp).background(Av.Line))
             UtilityToggleRow(
-                title = "Carrello", sub = gear?.let { "stato: ${gearLabel(it).lowercase()}" } ?: "stato non disponibile",
+                title = t("Landing gear"), sub = gear?.let { t("gear state: %s", gearLabel(it).lowercase()) } ?: t("state unavailable"),
                 icon = Icons.Outlined.FlightTakeoff,
                 on = gearDeployed, action = gearAction, ctx = ctx,
                 pending = ctx.pending(gearAction) || ctx.eitherPending("v_deploy_landing_system", "v_retract_landing_system"),
@@ -141,15 +142,15 @@ private fun ShipUtilitiesCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 DoorControl(
-                    title = "Porte", value = doorOpenLabel(doors?.open),
-                    firstLabel = "Apri", firstAction = "v_open_all_doors",
-                    secondLabel = "Chiudi", secondAction = "v_close_all_doors",
+                    title = t("Doors"), value = doorOpenLabel(doors?.open),
+                    firstLabel = t("Open"), firstAction = "v_open_all_doors",
+                    secondLabel = t("Close"), secondAction = "v_close_all_doors",
                     ctx = ctx, onCommand = onCommand, modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
                 DoorControl(
-                    title = "Serratura", value = doorLockLabel(doors?.lock),
-                    firstLabel = "Blocca", firstAction = "v_lock_all_doors",
-                    secondLabel = "Sblocca", secondAction = "v_unlock_all_doors",
+                    title = t("Lock"), value = doorLockLabel(doors?.lock),
+                    firstLabel = t("Lock"), firstAction = "v_lock_all_doors",
+                    secondLabel = t("Unlock"), secondAction = "v_unlock_all_doors",
                     ctx = ctx, onCommand = onCommand, modifier = Modifier.weight(1f).fillMaxHeight(),
                 )
             }
@@ -186,7 +187,7 @@ private fun UtilityToggleRow(
             Text(title, style = AvType.rowTitle.copy(fontSize = 23.sp, letterSpacing = 1.0.sp), maxLines = 1)
             Spacer(Modifier.height(2.dp))
             Text(
-                if (pending) "invio comando…" else sub,
+                if (pending) t("sending command…") else sub,
                 style = AvType.mono.copy(fontSize = 8.1.sp, color = if (pending) Av.Ok.copy(alpha = 0.8f) else Av.Dim, letterSpacing = 0.35.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -261,18 +262,18 @@ private fun CommsCard(ctx: ActionContext, onCommand: (String, Int?) -> Unit, mod
     Panel(modifier = modifier, padding = PaddingValues(horizontal = 15.dp, vertical = 11.dp)) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("Radar e comunicazioni")
-                Kicker("azioni singole")
+                Eyebrow(t("Radar and comms"))
+                Kicker(t("single actions"))
             }
             Spacer(Modifier.height(7.dp))
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    CommsButton("Ping radar", "pressione 0,5 s", Icons.Outlined.Radar, "v_invoke_ping", 500, ctx, onCommand, Modifier.weight(1f).fillMaxHeight())
-                    CommsButton("ATC atterraggio", "richiesta", Icons.Outlined.FlightLand, "v_atc_request", null, ctx, onCommand, Modifier.weight(1f).fillMaxHeight())
+                    CommsButton(t("Radar ping"), t("0.5 s hold"), Icons.Outlined.Radar, "v_invoke_ping", 500, ctx, onCommand, Modifier.weight(1f).fillMaxHeight())
+                    CommsButton(t("ATC landing"), "richiesta", Icons.Outlined.FlightLand, "v_atc_request", null, ctx, onCommand, Modifier.weight(1f).fillMaxHeight())
                 }
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    CommsButton("ATC area carico", "richiesta", Icons.Outlined.HeadsetMic, "v_atc_loading_area_request", null, ctx, onCommand, Modifier.weight(1f).fillMaxHeight())
-                    CommsButton("Hail target", "chiama il bersaglio", Icons.Outlined.Campaign, "v_target_hail", null, ctx, onCommand, Modifier.weight(1f).fillMaxHeight())
+                    CommsButton(t("ATC cargo area"), "richiesta", Icons.Outlined.HeadsetMic, "v_atc_loading_area_request", null, ctx, onCommand, Modifier.weight(1f).fillMaxHeight())
+                    CommsButton("Hail target", t("call the target"), Icons.Outlined.Campaign, "v_target_hail", null, ctx, onCommand, Modifier.weight(1f).fillMaxHeight())
                 }
             }
         }
@@ -312,7 +313,7 @@ private fun CommsButton(
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                if (pending) "invio comando…" else sub,
+                if (pending) t("sending command…") else sub,
                 style = AvType.mono.copy(fontSize = 7.6.sp, color = if (pending) Av.Ok.copy(alpha = 0.8f) else Av.Dim),
                 maxLines = 1,
             )
@@ -328,14 +329,14 @@ private fun IdentityCard(snap: Snapshot, ship: ShipInfo, modifier: Modifier = Mo
     Panel(modifier = modifier, padding = PaddingValues(horizontal = 15.dp, vertical = 11.dp)) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("Identità e posizione")
+                Eyebrow(t("Identity and location"))
                 Chip(actor?.location ?: "—", tone = AvTone.NEUTRAL, dot = actor?.location != null)
             }
             Spacer(Modifier.height(6.dp))
-            InfoGridRow("Nave", ship.name ?: EM_DASH, "Produttore", ship.manufacturer ?: EM_DASH)
-            InfoGridRow("Classe", ship.className ?: EM_DASH, "Sistema", actor?.locationSystem ?: EM_DASH)
-            InfoGridRow("Posto", actor?.seatName ?: EM_DASH, "Giurisdizione", actor?.jurisdiction ?: EM_DASH)
-            InfoGridRow("Pilota", actor?.playerName ?: EM_DASH, "CrimeStat", actor?.let { it.crimeStat.toString() } ?: EM_DASH)
+            InfoGridRow(t("Ship"), ship.name ?: EM_DASH, t("Manufacturer"), ship.manufacturer ?: EM_DASH)
+            InfoGridRow(t("Class"), ship.className ?: EM_DASH, t("System"), actor?.locationSystem ?: EM_DASH)
+            InfoGridRow(t("Seat"), actor?.seatName ?: EM_DASH, t("Jurisdiction"), actor?.jurisdiction ?: EM_DASH)
+            InfoGridRow(t("Pilot"), actor?.playerName ?: EM_DASH, "CrimeStat", actor?.let { it.crimeStat.toString() } ?: EM_DASH)
         }
     }
 }
@@ -360,9 +361,9 @@ private fun DiagnosticsCard(snap: Snapshot, modifier: Modifier = Modifier) {
     Panel(modifier = modifier, padding = PaddingValues(horizontal = 15.dp, vertical = 10.dp)) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("Diagnostica")
+                Eyebrow(t("Diagnostics"))
                 Chip(
-                    if (debug != null) "Debug info attivo" else "Debug info assente",
+                    if (debug != null) t("Debug info on") else t("Debug info off"),
                     tone = if (debug != null) AvTone.NEUTRAL else AvTone.WARN,
                 )
             }
@@ -375,7 +376,7 @@ private fun DiagnosticsCard(snap: Snapshot, modifier: Modifier = Modifier) {
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                "Gli fps e la rete arrivano solo con Game Telemetry Debug Info = Yes; in loro assenza restano trattini.",
+                t("FPS and network data only arrive with Game Telemetry Debug Info = Yes; otherwise they stay as dashes."),
                 style = AvType.mono.copy(fontSize = 7.4.sp, color = Av.Dim, lineHeight = 10.sp),
                 maxLines = 2,
             )
@@ -400,15 +401,15 @@ private fun EmergencyCard(ctx: ActionContext, onCommand: (String, Int?) -> Unit,
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.Warning, contentDescription = null, tint = Av.Crit, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(6.dp))
-                    Eyebrow("Emergenza", color = Av.CritText)
+                    Eyebrow(t("Emergency"), color = Av.CritText)
                 }
-                Kicker("tieni premuto 1,5 s", color = Av.Crit.copy(alpha = 0.75f))
+                Kicker(t("hold for 1.5 s"), color = Av.Crit.copy(alpha = 0.75f))
             }
             Spacer(Modifier.height(5.dp))
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                HoldToConfirmButton("Uscita di emergenza", "v_emergency_exit", ctx, onCommand, Modifier.weight(1f).fillMaxWidth())
-                HoldToConfirmButton("Eiettati", "v_eject", ctx, onCommand, Modifier.weight(1f).fillMaxWidth())
-                HoldToConfirmButton("Autodistruzione", "v_self_destruct", ctx, onCommand, Modifier.weight(1f).fillMaxWidth())
+                HoldToConfirmButton(t("Emergency exit"), "v_emergency_exit", ctx, onCommand, Modifier.weight(1f).fillMaxWidth())
+                HoldToConfirmButton(t("Eject"), "v_eject", ctx, onCommand, Modifier.weight(1f).fillMaxWidth())
+                HoldToConfirmButton(t("Self-destruct"), "v_self_destruct", ctx, onCommand, Modifier.weight(1f).fillMaxWidth())
             }
         }
     }
@@ -487,9 +488,9 @@ private fun HoldToConfirmButton(
             Text(
                 when {
                     !enabled && ctx.offline -> "OFFLINE"
-                    !enabled -> "N/D"
-                    pending -> "INVIO…"
-                    else -> "TIENI"
+                    !enabled -> t("N/A")
+                    pending -> t("SENDING…")
+                    else -> t("HOLD")
                 },
                 style = AvType.mono.copy(fontSize = 8.sp, color = if (showEnabled) Av.Crit.copy(alpha = 0.9f) else Av.Dim, fontWeight = FontWeight.Medium, letterSpacing = 0.5.sp),
                 maxLines = 1,

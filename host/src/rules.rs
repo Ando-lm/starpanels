@@ -82,8 +82,8 @@ pub fn default_rules() -> Vec<RuleConfig> {
     vec![
         threshold(
             "fuel.h2.low",
-            "Carburante H2",
-            "Attenzione quando il carburante a idrogeno scende sotto la soglia.",
+            "Hydrogen fuel",
+            "Warns when hydrogen fuel drops below the threshold.",
             "fuel",
             0.25,
             0.10,
@@ -95,8 +95,8 @@ pub fn default_rules() -> Vec<RuleConfig> {
         ),
         threshold(
             "fuel.qt.low",
-            "Carburante QT",
-            "Attenzione quando il carburante quantico scende sotto la soglia.",
+            "Quantum fuel",
+            "Warns when quantum fuel drops below the threshold.",
             "fuel",
             0.20,
             0.05,
@@ -108,8 +108,8 @@ pub fn default_rules() -> Vec<RuleConfig> {
         ),
         special(
             "shield.disabled",
-            "Scudi disabilitati",
-            "Scudi presenti ma generatori o emettitori spenti in volo.",
+            "Shields disabled",
+            "Shields installed but generators or emitters are off in flight.",
             "shields",
             "critical",
             &["inFlight"],
@@ -119,8 +119,8 @@ pub fn default_rules() -> Vec<RuleConfig> {
         ),
         threshold(
             "shield.low",
-            "Scudi sotto soglia",
-            "Livello complessivo degli scudi basso o critico, con scudi alimentati.",
+            "Shields below threshold",
+            "Overall shield level is low or critical while shields are powered.",
             "shields",
             0.20,
             0.05,
@@ -132,8 +132,8 @@ pub fn default_rules() -> Vec<RuleConfig> {
         ),
         threshold(
             "hull.low",
-            "Scafo sotto soglia",
-            "Integrità dello scafo bassa o critica.",
+            "Hull below threshold",
+            "Hull integrity is low or critical.",
             "hull",
             0.35,
             0.15,
@@ -145,8 +145,8 @@ pub fn default_rules() -> Vec<RuleConfig> {
         ),
         special(
             "threat.missile",
-            "Missile in arrivo",
-            "Annunciatore MISL in stato di allarme.",
+            "Incoming missile",
+            "MISL annunciator in alarm state.",
             "threat",
             "critical",
             &["inFlight", "landed"],
@@ -156,8 +156,8 @@ pub fn default_rules() -> Vec<RuleConfig> {
         ),
         special(
             "threat.hit",
-            "Impatto subito",
-            "Annunciatore HIT attivo: la nave è stata colpita.",
+            "Under fire",
+            "HIT annunciator active: the ship has been hit.",
             "threat",
             "warning",
             &["inFlight", "landed"],
@@ -167,8 +167,8 @@ pub fn default_rules() -> Vec<RuleConfig> {
         ),
         special(
             "threat.proximity",
-            "Prossimità",
-            "Annunciatore PROX attivo: ostacolo o pericolo di collisione vicino.",
+            "Proximity",
+            "PROX annunciator active: obstacle or collision danger nearby.",
             "threat",
             "warning",
             &["inFlight", "landed"],
@@ -178,8 +178,8 @@ pub fn default_rules() -> Vec<RuleConfig> {
         ),
         special(
             "boost.critical",
-            "Boost esaurito",
-            "Riserva di boost critica: il postbruciatore si disattiva fino al recupero.",
+            "Boost depleted",
+            "Critical boost reserve: the afterburner disengages until it recovers.",
             "systems",
             "warning",
             &["inFlight"],
@@ -189,8 +189,8 @@ pub fn default_rules() -> Vec<RuleConfig> {
         ),
         special(
             "systems.off",
-            "Propulsione offline",
-            "Reattori spenti, motori spenti o nucleo IFCS non attivo in volo.",
+            "Propulsion offline",
+            "Reactors off, engines off or IFCS core inactive in flight.",
             "systems",
             "critical",
             &["inFlight"],
@@ -200,8 +200,8 @@ pub fn default_rules() -> Vec<RuleConfig> {
         ),
         threshold(
             "pilot.oxygen.low",
-            "Ossigeno basso",
-            "Ossigeno del pilota sotto la soglia mentre è a piedi o in EVA.",
+            "Low oxygen",
+            "Pilot oxygen below the threshold while on foot or in EVA.",
             "pilot",
             0.25,
             0.10,
@@ -213,8 +213,8 @@ pub fn default_rules() -> Vec<RuleConfig> {
         ),
         threshold(
             "pilot.health.low",
-            "Salute bassa",
-            "Salute del pilota sotto la soglia mentre è a piedi o in EVA.",
+            "Low health",
+            "Pilot health below the threshold while on foot or in EVA.",
             "pilot",
             0.30,
             0.15,
@@ -226,8 +226,8 @@ pub fn default_rules() -> Vec<RuleConfig> {
         ),
         special(
             "combat.weapons_not_ready",
-            "Armi non pronte",
-            "Nessuna arma pronta al fuoco in modalità Combat.",
+            "Weapons not ready",
+            "No weapon ready to fire in Combat mode.",
             "combat",
             "warning",
             &["combat"],
@@ -237,8 +237,8 @@ pub fn default_rules() -> Vec<RuleConfig> {
         ),
         special(
             "combat.countermeasures_empty",
-            "Contromisure esaurite",
-            "Decoy o noise esauriti in modalità Combat.",
+            "Countermeasures depleted",
+            "Decoys or noise depleted in Combat mode.",
             "combat",
             "warning",
             &["combat"],
@@ -249,6 +249,45 @@ pub fn default_rules() -> Vec<RuleConfig> {
     ]
 }
 
+/// Italian titles and descriptions for the built-in rules, keyed by stable rule id.
+fn italian_rule_text(id: &str) -> Option<(&'static str, &'static str)> {
+    Some(match id {
+        "fuel.h2.low" => ("Carburante H2", "Attenzione quando il carburante a idrogeno scende sotto la soglia."),
+        "fuel.qt.low" => ("Carburante QT", "Attenzione quando il carburante quantico scende sotto la soglia."),
+        "shield.disabled" => ("Scudi disabilitati", "Scudi presenti ma generatori o emettitori spenti in volo."),
+        "shield.low" => ("Scudi sotto soglia", "Livello complessivo degli scudi basso o critico, con scudi alimentati."),
+        "hull.low" => ("Scafo sotto soglia", "Integrità dello scafo bassa o critica."),
+        "threat.missile" => ("Missile in arrivo", "Annunciatore MISL in stato di allarme."),
+        "threat.hit" => ("Impatto subito", "Annunciatore HIT attivo: la nave è stata colpita."),
+        "threat.proximity" => ("Prossimità", "Annunciatore PROX attivo: ostacolo o pericolo di collisione vicino."),
+        "boost.critical" => ("Boost esaurito", "Riserva di boost critica: il postbruciatore si disattiva fino al recupero."),
+        "systems.off" => ("Propulsione offline", "Reattori spenti, motori spenti o nucleo IFCS non attivo in volo."),
+        "pilot.oxygen.low" => ("Ossigeno basso", "Ossigeno del pilota sotto la soglia mentre è a piedi o in EVA."),
+        "pilot.health.low" => ("Salute bassa", "Salute del pilota sotto la soglia mentre è a piedi o in EVA."),
+        "combat.weapons_not_ready" => ("Armi non pronte", "Nessuna arma pronta al fuoco in modalità Combat."),
+        "combat.countermeasures_empty" => ("Contromisure esaurite", "Decoy o noise esauriti in modalità Combat."),
+        _ => return None,
+    })
+}
+
+/// Returns a copy of the rule pack with titles/descriptions in the Host's current language.
+pub fn localized_rules(rules: &[RuleConfig]) -> Vec<RuleConfig> {
+    let italian = crate::i18n::italian();
+    rules
+        .iter()
+        .map(|rule| {
+            let mut copy = rule.clone();
+            if italian {
+                if let Some((title, description)) = italian_rule_text(&rule.id) {
+                    copy.title = title.to_owned();
+                    copy.description = description.to_owned();
+                }
+            }
+            copy
+        })
+        .collect()
+}
+
 /// Keeps only the editable fields from `incoming`, using the default pack as the authority for
 /// identity, titles and fixed metadata. Numeric values are clamped to safe ranges.
 pub fn sanitize_rule(incoming: &RuleConfig) -> Result<RuleConfig, String> {
@@ -256,7 +295,7 @@ pub fn sanitize_rule(incoming: &RuleConfig) -> Result<RuleConfig, String> {
     let base = defaults
         .iter()
         .find(|r| r.id == incoming.id)
-        .ok_or_else(|| format!("regola sconosciuta: {}", incoming.id))?;
+        .ok_or_else(|| crate::lfmt!("unknown rule: {}", "regola sconosciuta: {}", incoming.id))?;
     let mut out = base.clone();
     out.enabled = incoming.enabled;
 
@@ -344,7 +383,7 @@ mod tests {
         assert_eq!(s.hysteresis, Some(0.25));
         assert_eq!(s.contexts, vec!["combat"]);
         assert_eq!(s.enter_delay_ms, 10_000);
-        assert_eq!(s.title, "Carburante H2");
+        assert_eq!(s.title, "Hydrogen fuel");
     }
 
     #[test]

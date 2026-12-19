@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StarPanels Host</title>
+<style>
+:root{
+  --ink:#070b0d; --panel-hi:#131d21; --panel-lo:#0b1114; --solid:#0e1619; --raised:#122026;
+  --line:rgba(198,222,216,.13); --line-strong:rgba(198,222,216,.26);
+  --text:#eef2ea; --text2:#c4cfca; --muted:#899893; --dim:#5e6d69;
+  --ok:#7fe7d0; --ok-soft:rgba(127,231,208,.13); --ok-line:rgba(127,231,208,.42); --ok-ink:#05130f;
+  --warn:#ffb454; --warn-soft:rgba(255,180,84,.14); --warn-line:rgba(255,180,84,.42);
+  --crit:#ff645b; --crit-soft:rgba(255,100,91,.15); --crit-line:rgba(255,100,91,.5); --crit-ink:#260a08;
+  --info:#8bc7ff; --info-soft:rgba(139,199,255,.1); --info-line:rgba(139,199,255,.4);
+  --sans:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,sans-serif;
+  --cond:"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;
+  --mono:"IBM Plex Mono","JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--ink)}
+body{
+  min-height:100vh;color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.45;
+  background:
+    radial-gradient(900px 520px at 94% -8%, rgba(46,118,110,.30), transparent 62%),
+    radial-gradient(700px 460px at -6% 108%, rgba(255,160,70,.055), transparent 62%),
+    linear-gradient(180deg,#0a1012,#070c0e);
+  background-attachment:fixed;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(205,231,224,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(205,231,224,.022) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(ellipse 85% 78% at 55% 40%,#000 20%,transparent 82%);
+}
+.wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:22px 24px 30px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:13px}
+.brand svg{width:40px;height:40px;flex:0 0 40px}
+.brand h1{font-family:var(--cond);font-weight:600;font-size:27px;letter-spacing:.14em;line-height:1}
+.brand small{display:block;font-family:var(--mono);font-size:8.5px;letter-spacing:.22em;color:var(--dim);margin-top:5px}
+.top-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:7px;height:27px;padding:0 10px;border:1px solid var(--line);border-radius:2px;background:rgba(9,15,17,.5);font-family:var(--sans);font-weight:600;font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--text2);white-space:nowrap}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block;flex:0 0 6px}
+.pill.ok{color:var(--ok);border-color:var(--ok-line);background:var(--ok-soft)}
+.pill.warn{color:var(--warn);border-color:var(--warn-line);background:var(--warn-soft)}
+.pill.crit{color:var(--crit);border-color:var(--crit-line);background:var(--crit-soft)}
+.pill.info{color:var(--info);border-color:var(--info-line);background:var(--info-soft)}
+.pill.neutral{color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{position:relative;border:1px solid var(--line);border-radius:2px;background:linear-gradient(180deg,var(--panel-hi),var(--panel-lo));padding:17px 18px 16px;min-width:0}
+.card::before,.card::after{content:"";position:absolute;width:9px;height:9px;pointer-events:none}
+.card::before{left:-1px;top:-1px;border-left:1px solid var(--ok-line);border-top:1px solid var(--ok-line)}
+.card::after{right:-1px;bottom:-1px;border-right:1px solid rgba(198,222,216,.35);border-bottom:1px solid rgba(198,222,216,.35)}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.eyebrow{font-family:var(--sans);font-weight:600;font-size:9.5px;letter-spacing:.17em;text-transform:uppercase;color:var(--muted)}
+.mono{font-family:var(--mono);font-size:10px;letter-spacing:.02em;color:var(--dim)}
+h2{font-family:var(--cond);font-weight:600;font-size:20px;letter-spacing:.08em;text-transform:uppercase;line-height:1.1}
+h3{font-family:var(--cond);font-weight:600;font-size:17px;letter-spacing:.07em;text-transform:uppercase;line-height:1.1}
+p{color:var(--muted);font-size:12px;line-height:1.55}
+p.small{font-size:11px;color:var(--dim)}
+p strong,p b{color:var(--text2);font-weight:600}
+a{color:var(--ok)}
+.status-line{display:flex;align-items:center;gap:11px;margin-bottom:12px;flex-wrap:wrap}
+.status-line .pill{height:30px;font-size:10px;padding:0 12px}
+.status-line .detail{color:var(--text2);font-size:12px;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:2px;overflow:hidden;margin-bottom:13px}
+.stat{background:var(--solid);padding:9px 11px;min-width:0}
+.stat .k{font-family:var(--mono);font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .v{font-family:var(--cond);font-weight:500;font-size:23px;line-height:1.15;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stat .v.ok{color:var(--ok)} .stat .v.warn{color:var(--warn)} .stat .v.crit{color:var(--crit)} .stat .v.dim{color:var(--dim)}
+.field{margin-top:10px}
+.field label{display:block;font-family:var(--mono);font-size:8.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+.input-row{display:flex;gap:8px;flex-wrap:wrap}
+input[type=password],input[type=text]{flex:1;min-width:0;height:38px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:2px;color:var(--text);font-family:var(--mono);font-size:11.5px;padding:0 11px;outline:none;letter-spacing:.02em}
+input[type=password]:focus,input[type=text]:focus{border-color:var(--ok-line);box-shadow:0 0 0 2px rgba(127,231,208,.08)}
+input::placeholder{color:var(--dim)}
+button{font-family:var(--sans);font-weight:600;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;height:34px;padding:0 13px;border:1px solid var(--line-strong);border-radius:2px;background:rgba(8,13,15,.55);color:var(--text2);cursor:pointer;white-space:nowrap;transition:background .12s,border-color .12s,color .12s}
+button:hover{background:rgba(255,255,255,.06);color:var(--text)}
+button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+button.primary{background:var(--ok);border-color:var(--ok);color:var(--ok-ink)}
+button.primary:hover{background:#9af0dd;color:var(--ok-ink)}
+button.crit{background:var(--crit);border-color:var(--crit);color:var(--crit-ink)}
+button.crit:hover{background:#ff7c74}
+button.crit-outline{border-color:var(--crit-line);background:var(--crit-soft);color:#ffe9e6}
+button.ghost{background:rgba(8,13,15,.45);color:var(--text2)}
+button.dim{border-color:var(--line);color:var(--muted);background:transparent}
+button.sm{height:29px;padding:0 10px;font-size:8.8px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.note{margin-top:10px;padding:9px 11px;border:1px solid var(--line);border-left:2px solid var(--info-line);background:var(--info-soft);color:var(--text2);font-size:11px;line-height:1.5}
+.note.warn{border-left-color:var(--warn);background:var(--warn-soft);color:#ffe5c1}
+.note.ok{border-left-color:var(--ok);background:var(--ok-soft);color:#c8f6ec}
+.note.crit{border-left-color:var(--crit);background:var(--crit-soft);color:#ffe9e6}
+.note b{color:inherit}
+.hidden{display:none !important}
+.pair-grid{display:grid;grid-template-columns:216px minmax(0,1fr);gap:14px;align-items:start}
+.qr-box{width:216px;height:216px;background:#eef2ea;border-radius:2px;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid rgba(238,242,234,.25)}
+.qr-box svg{width:198px;height:198px;display:block}
+.pair-info{min-width:0;display:flex;flex-direction:column;gap:9px}
+.code-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--ok-line);background:var(--ok-soft);border-radius:2px;padding:8px 11px}
+.code-row .code{font-family:var(--mono);font-weight:500;font-size:16.5px;letter-spacing:.17em;color:var(--ok);white-space:nowrap}
+.code-row .lbl{font-family:var(--mono);font-size:8px;letter-spacing:.1em;text-transform:uppercase;color:var(--rgba,var(--muted))}
+.url-row{display:flex;gap:6px}
+.url-row input{font-size:9.5px;height:34px}
+.meta-row{display:flex;justify-content:space-between;gap:10px;font-family:var(--mono);font-size:9px;color:var(--dim);border-top:1px solid var(--line);padding-top:7px;flex-wrap:wrap}
+.meta-row b{color:var(--text2);font-weight:500}
+.ip-list{display:flex;gap:6px;flex-wrap:wrap}
+.ip-chip{font-family:var(--mono);font-size:9px;color:var(--muted);border:1px solid var(--line);padding:3px 7px;border-radius:2px;background:rgba(0,0,0,.15)}
+.devices{display:flex;flex-direction:column;gap:7px}
+.device{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:2px;background:rgba(255,255,255,.022);padding:9px 11px;flex-wrap:wrap}
+.device .name{font-family:var(--cond);font-weight:600;font-size:18px;letter-spacing:.06em;line-height:1.1;color:var(--text)}
+.device .sub{font-family:var(--mono);font-size:8.5px;color:var(--dim);margin-top:3px;line-height:1.5}
+.device-actions{display:flex;align-items:center;gap:7px}
+.empty{border:1px dashed var(--line-strong);border-radius:2px;padding:16px;text-align:center;color:var(--muted);font-size:12px;background:rgba(0,0,0,.12)}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:14px;border:1px solid var(--line);border-radius:2px;padding:11px 12px;background:rgba(255,255,255,.02)}
+.switch-row .t{font-family:var(--cond);font-weight:600;font-size:18px;letter-spacing:.06em;text-transform:uppercase;line-height:1.1}
+.switch-row .d{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.45}
+.switch{position:relative;display:inline-flex;align-items:center;width:50px;height:27px;border-radius:15px;border:1px solid var(--line-strong);background:rgba(0,0,0,.3);cursor:pointer;flex:0 0 50px;transition:background .15s,border-color .15s;padding:0}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;left:0;top:0;cursor:pointer;margin:0}
+.switch i{display:block;width:19px;height:19px;border-radius:50%;background:#4e5d59;margin-left:3px;transition:margin .15s,background .15s,box-shadow .15s}
+.switch.on{border-color:var(--ok-line);background:var(--ok-soft)}
+.switch.on i{margin-left:26px;background:var(--ok);box-shadow:0 0 10px rgba(127,231,208,.45)}
+.switch.warn.on{border-color:var(--warn-line);background:var(--warn-soft)}
+.switch.warn.on i{background:var(--warn);box-shadow:none}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;font-size:11px}
+.kv dt{font-family:var(--mono);font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);padding-top:2px}
+.kv dd{font-family:var(--mono);font-size:10px;color:var(--text2);overflow-wrap:anywhere}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--dim);font-family:var(--mono);font-size:9px;line-height:1.6}
+@media(max-width:980px){.grid{grid-template-columns:1fr}.pair-grid{grid-template-columns:1fr}.qr-box{margin:0 auto}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg viewbox="0 0 40 40" fill="none" aria-hidden="true">
+        <path d="M20 2 36.5 11v18L20 38 3.5 29V11z" fill="rgba(127,231,208,.06)" stroke="rgba(198,222,216,.42)"></path>
+        <path d="M10.4 25 16.2 14.6l3.7 6 3.7-9.7 6 14.1" stroke="#7fe7d0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path>
+        <path d="M10.6 29.6h18.8" stroke="rgba(198,222,216,.55)"></path>
+      </svg>
+      <div>
+        <h1>STARPANELS HOST</h1>
+        <small id="brandSub">TELEMETRY BRIDGE · STAR CITIZEN</small>
+      </div>
+    </div>
+    <div class="top-right">
+      <span class="pill" id="modePill"><i></i><span>...</span></span>
+      <span class="pill neutral"><i></i><span>Local dashboard · 127.0.0.1</span></span>
+      <span class="pill neutral"><i></i><span id="versionPill">v—</span></span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- LEFT COLUMN -->
+    <div class="col">
+      <section class="card" aria-labelledby="gameTitle">
+        <div class="card-head">
+          <div><div class="eyebrow">Connection</div><h2 id="gameTitle">Game</h2></div>
+          <span class="mono" id="gameAddr">127.0.0.1:2942</span>
+        </div>
+        <div class="status-line">
+          <span class="pill" id="phasePill"><i></i><span id="phaseText">—</span></span>
+          <span class="detail" id="phaseDetail"></span>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="k">Frames received</div><div class="v" id="statFrames">—</div></div>
+          <div class="stat"><div class="k">Last frame age</div><div class="v" id="statAge">—</div></div>
+          <div class="stat"><div class="k">Allowlisted actions</div><div class="v" id="statActions">—</div></div>
+          <div class="stat"><div class="k">Active alarms</div><div class="v" id="statAlerts">—</div></div>
+        </div>
+        <p class="small" id="shipLine">No ship under control.</p>
+
+        <div id="demoNote" class="note ok hidden">
+          <b>Demo mode active.</b> The Host is generating a demo ship with invented values: no connection to Star Citizen and no passphrase required. For the real game, restart the Host without <span class="mono" style="color:var(--text2)">--demo</span>.
+        </div>
+
+        <form id="connectForm" class="hidden" autocomplete="off">
+          <div class="field">
+            <label for="passphrase">Telemetry passphrase</label>
+            <div class="input-row">
+              <input id="passphrase" type="password" placeholder="Paste the passphrase copied from the game" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="passHint">
+              <button type="submit" class="primary" id="connectBtn">Connect to game</button>
+            </div>
+          </div>
+          <p class="small" id="passHint" style="margin-top:8px">
+            In Star Citizen: <b>Options → Comms, FOIP, VR &amp; Head Tracking → Game Telemetry Passphrase</b>.
+            La passphrase resta solo nella memoria dell'Host: non viene salvata su disco, non compare nei log e non viene inviata al tablet.
+            Per sostituirla, rigenerala nel gioco e inseriscila qui.
+          </p>
+          <div id="connectMsg" class="note hidden" role="status"></div>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="devicesTitle">
+        <div class="card-head">
+          <div><div class="eyebrow">Tablet</div><h2 id="devicesTitle">Paired devices</h2></div>
+          <span class="pill neutral"><i></i><span id="deviceCount">0 devices</span></span>
+        </div>
+        <div class="devices" id="deviceList"></div>
+        <div class="bar">
+          <button type="button" class="dim sm" id="rotateBtn" title="Already paired devices stay connected; the old QR code will stop working.">New pairing code</button>
+          <span class="mono" id="rotateHint">Rotating the code does not disconnect already paired tablets.</span>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="securityTitle">
+        <div class="card-head">
+          <div><div class="eyebrow">Security</div><h2 id="securityTitle">Permissions and data</h2></div>
+        </div>
+        <div class="switch-row">
+          <div>
+            <div class="t">Read only</div>
+            <div class="d">The tablet keeps receiving telemetry and alarms, but every command is rejected by the Host. Useful for a second tablet or for a read-only viewing station.</div>
+          </div>
+          <label class="switch warn" id="readOnlySwitch"><input type="checkbox" id="readOnlyToggle" aria-label="Read only"><i></i></label>
+        </div>
+        <dl class="kv" style="margin-top:12px">
+          <dt>Local data</dt><dd id="dataDir">—</dd>
+          <dt>Game endpoint</dt><dd id="endpointLine">—</dd>
+          <dt>WSS tablet</dt><dd id="wssLine">—</dd>
+          <dt>TLS fingerprint</dt><dd id="fpLine">—</dd>
+        </dl>
+        <p class="small" style="margin-top:10px">The game's telemetry service listens only on <b>127.0.0.1:2942</b>. The tablet never talks to the game directly: it goes through this Host over local Wi-Fi, with a self-signed TLS certificate pinned via QR.</p>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="col">
+      <section class="card" aria-labelledby="pairTitle">
+        <div class="card-head">
+          <div><div class="eyebrow">Tablet Android</div><h2 id="pairTitle">Pair a tablet</h2></div>
+          <span class="pill neutral"><i></i><span id="advertisePill">—</span></span>
+        </div>
+        <div class="pair-grid">
+          <div class="qr-box" id="qrBox" aria-label="Pairing QR code"></div>
+          <div class="pair-info">
+            <div class="code-row">
+              <div><div class="lbl">Pairing code</div><div class="code" id="pairCode">————</div></div>
+              <button type="button" class="sm ghost" id="copyCodeBtn">Copy</button>
+            </div>
+            <p class="small">In the StarPanels app tap <b>Scan the Host QR code</b>, or paste the link below. The QR contains the TLS certificate fingerprint and the pairing code: treat it like a password until you rotate the code.</p>
+          </div>
+        </div>
+        <div class="field" style="margin-top:12px">
+          <label for="inviteUrl">Pairing link (to paste into the app)</label>
+          <div class="url-row">
+            <input type="text" id="inviteUrl" readonly aria-label="Pairing link">
+            <button type="button" class="sm primary" id="copyInviteBtn">Copy link</button>
+          </div>
+        </div>
+        <div id="inviteMsg" class="note ok hidden" role="status" style="margin-top:8px"></div>
+        <div class="meta-row" style="margin-top:13px">
+          <span>Detected LAN IPs: <span class="ip-list" id="ipList"></span></span>
+        </div>
+        <p class="small" style="margin-top:8px" id="ipHint"></p>
+      </section>
+
+      <section class="card" aria-labelledby="startTitle">
+        <div class="card-head">
+          <div><div class="eyebrow">Reminder</div><h2 id="startTitle">How it works</h2></div>
+        </div>
+        <div class="note">
+          <b>1.</b> Start Star Citizen and enable <b>Game Telemetry</b> (and <b>Game Telemetry Actions</b> for commands) under <b>Options → Comms, FOIP, VR &amp; Head Tracking</b>. The local service starts with the game, including under Wine/Proton.
+        </div>
+        <div class="note" style="margin-top:8px">
+          <b>2.</b> Enter the passphrase here and press <b>Connect to game</b>. When the Host receives frames, the status becomes <b>Connected</b>.
+        </div>
+        <div class="note" style="margin-top:8px">
+          <b>3.</b> Open the app on the tablet, scan the QR code and use the console. If the tablet does not connect, check that it is on the same Wi-Fi and that the IP in the QR code is correct: you can force it with <span class="mono" style="color:var(--text2)">--advertise-host &lt;IP&gt;</span>.
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <span>StarPanels Host <span id="footVersion"></span> · independent, unofficial project · no data leaves the local network</span>
+    <span>CIG telemetry SDK · schema sc.game.telemetry.v1 · no account, no cloud</span>
+  </footer>
+</div>
+
+<script>(function(){
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  let lastInvite = null, lastQr = null, lastDevicesKey = '';
+  let busy = false;
+
+  function setPill(el, tone, text){
+    el.className = 'pill ' + tone;
+    el.innerHTML = '';
+    const dot = document.createElement('i'); el.appendChild(dot);
+    const span = document.createElement('span'); span.textContent = text; el.appendChild(span);
+  }
+  function showMsg(el, tone, text){
+    el.className = 'note ' + tone;
+    el.textContent = text;
+    el.classList.remove('hidden');
+  }
+  function hideMsg(el){ el.classList.add('hidden'); }
+
+  const phaseMap = {
+    demo: ['Demo active', 'ok'],
+    awaiting_passphrase: ['Waiting for passphrase', 'warn'],
+    connecting: ['Connecting to the game…', 'warn'],
+    connected: ['Collegata', 'ok'],
+    disconnected: ['Game unreachable', 'crit'],
+    unauthenticated: ['Passphrase refused', 'crit']
+  };
+
+  function applyStatus(s){
+    if(!s || !s.ok) return;
+    $('versionPill').textContent = 'v' + s.version;
+    $('footVersion').textContent = 'v' + s.version;
+    setPill($('modePill'), s.demo ? 'warn' : 'info', s.demo ? 'Demo mode' : 'Live mode');
+    $('gameAddr').textContent = s.gameAddr;
+    $('endpointLine').textContent = s.gameAddr + ' · local gRPC';
+    $('wssLine').textContent = 'wss://' + s.advertiseHost + ':' + s.wsPort + ' · TLS with pinning';
+    $('fpLine').textContent = s.fingerprint;
+    $('dataDir').textContent = s.dataDir;
+    $('advertisePill').textContent = s.advertiseHost + ':' + s.wsPort;
+
+    // ---- game card ----
+    const g = s.game || {};
+    const streaming = !!g.streaming;
+    let phaseText, phaseTone;
+    if (s.demo) { phaseText = 'Demo active'; phaseTone = 'ok'; }
+    else if (g.phase === 'connected') { phaseText = streaming ? 'Connected · data streaming' : 'Connected · waiting for frames'; phaseTone = streaming ? 'ok' : 'warn'; }
+    else { const p = phaseMap[g.phase] || ['Sconosciuto', 'neutral']; phaseText = p[0]; phaseTone = p[1]; }
+    setPill($('phasePill'), phaseTone, phaseText);
+    $('phaseDetail').textContent = g.detail || '';
+    $('statFrames').textContent = Number(g.frames || 0).toLocaleString('it-IT');
+    $('statAge').textContent = (g.lastFrameAgeMs === null || g.lastFrameAgeMs === undefined) ? '—' : (Number(g.lastFrameAgeMs) + ' ms');
+    $('statActions').textContent = Number(g.actions || 0);
+    $('statAlerts').textContent = Number(g.alertsActive || 0) + (g.alertsActive ? ' (' + (g.alertsCritical || 0) + ' critical)' : '');
+    $('statAlerts').className = 'v ' + ((g.alertsCritical || 0) > 0 ? 'crit' : ((g.alertsWarning || 0) > 0 ? 'warn' : ''));
+    $('statAge').className = 'v ' + ((g.lastFrameAgeMs !== null && g.lastFrameAgeMs !== undefined && g.lastFrameAgeMs > 2000) ? 'warn' : '');
+    $('shipLine').textContent = g.ship ? ('Ship under control: ' + g.ship + (g.streaming ? ' · live stream' : ' · stale data')) : 'No ship under control.';
+    if (s.demo) { $('demoNote').classList.remove('hidden'); $('connectForm').classList.add('hidden'); }
+    else { $('demoNote').classList.add('hidden'); $('connectForm').classList.remove('hidden'); }
+
+    // ---- pairing ----
+    $('pairCode').textContent = s.pairingCode;
+    if (s.inviteUrl !== lastInvite) {
+      lastInvite = s.inviteUrl;
+      $('inviteUrl').value = s.inviteUrl;
+    }
+    if (s.qrSvg !== lastQr) {
+      lastQr = s.qrSvg;
+      $('qrBox').innerHTML = s.qrSvg || '';
+    }
+    const ips = s.addresses || [];
+    $('ipList').innerHTML = '';
+    if (ips.length === 0) { const sp = document.createElement('span'); sp.className = 'ip-chip'; sp.textContent = 'nessuno'; $('ipList').appendChild(sp); }
+    ips.forEach(ip => { const sp = document.createElement('span'); sp.className = 'ip-chip'; sp.textContent = ip; $('ipList').appendChild(sp); });
+    if (s.advertiseHost === '127.0.0.1' && !ips.includes('127.0.0.1')) {
+      $('ipHint').textContent = 'The Host is publishing 127.0.0.1 in the QR code (useful with adb reverse or local tests). For a real Wi-Fi tablet restart the Host without --advertise-host, or with --advertise-host ' + (ips[0] || '<IP-LAN>') + '.';
+    } else if (ips.length > 1 && !ips.includes(s.advertiseHost)) {
+      $('ipHint').textContent = 'The published IP (' + s.advertiseHost + ') is not among the detected LAN addresses. If the tablet does not connect, restart the Host with --advertise-host ' + (ips[0] || '<IP-LAN>') + '.';
+    } else {
+      $('ipHint').textContent = 'The QR code uses address ' + s.advertiseHost + ':' + s.wsPort + '. Il tablet e questo PC devono stare sulla stessa rete Wi-Fi (senza isolamento client).';
+    }
+
+    // ---- read only ----
+    const sw = $('readOnlySwitch');
+    $('readOnlyToggle').checked = !!s.readOnly;
+    sw.classList.toggle('on', !!s.readOnly);
+
+    // ---- devices ----
+    const devices = s.devices || [];
+    $('deviceCount').textContent = devices.length + (devices.length === 1 ? ' device' : ' devices');
+    const key = JSON.stringify(devices.map(d => [d.id, d.name, d.connected, d.lastSeenMs]));
+    if (key !== lastDevicesKey) {
+      lastDevicesKey = key;
+      const list = $('deviceList');
+      list.innerHTML = '';
+      if (devices.length === 0) {
+        const e = document.createElement('div'); e.className = 'empty';
+        e.textContent = 'No paired tablets. Scan the QR code with the StarPanels app to pair one.';
+        list.appendChild(e);
+      } else {
+        devices.forEach(d => {
+          const row = document.createElement('div'); row.className = 'device';
+          const left = document.createElement('div');
+          const name = document.createElement('div'); name.className = 'name'; name.textContent = d.name || 'Tablet';
+          const sub = document.createElement('div'); sub.className = 'sub';
+          const last = d.lastSeenMs ? new Date(d.lastSeenMs).toLocaleString('it-IT') : '—';
+          sub.textContent = 'ID ' + d.id + ' · last seen ' + last;
+          left.appendChild(name); left.appendChild(sub);
+          const actions = document.createElement('div'); actions.className = 'device-actions';
+          const status = document.createElement('span'); status.className = 'pill ' + (d.connected ? 'ok' : 'neutral');
+          const dot = document.createElement('i'); const txt = document.createElement('span'); txt.textContent = d.connected ? 'Collegato' : 'Not connected'; status.appendChild(dot); status.appendChild(txt);
+          const rev = document.createElement('button'); rev.type = 'button'; rev.className = 'sm crit-outline'; rev.textContent = 'Revoca'; rev.dataset.id = d.id;
+          rev.addEventListener('click', () => revokeDevice(d.id, d.name));
+          actions.appendChild(status); actions.appendChild(rev);
+          row.appendChild(left); row.appendChild(actions); list.appendChild(row);
+        });
+      }
+    }
+  }
+
+  async function refresh(){
+    try {
+      const r = await fetch('/api/status', { cache: 'no-store' });
+      const s = await r.json();
+      applyStatus(s);
+    } catch (e) {
+      setPill($('modePill'), 'crit', 'Host unreachable');
+    }
+  }
+
+  async function copyText(text, msgEl, okText){
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); }
+      else {
+        const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.focus(); ta.select();
+        const ok = document.execCommand('copy'); document.body.removeChild(ta);
+        if (!ok) throw new Error('copy failed');
+      }
+      showMsg(msgEl, 'ok', okText); setTimeout(() => hideMsg(msgEl), 2200);
+    } catch (e) { showMsg(msgEl, 'crit', 'Copy failed: select the text manually.'); }
+  }
+
+  async function revokeDevice(id, name){
+    if (!confirm('Revoke device “' + (name || 'Tablet') + '”? It will need to be paired again with the QR code.')) return;
+    try {
+      const r = await fetch('/api/devices/revoke', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ deviceId: id }) });
+      if (!r.ok) throw new Error('revoke failed');
+      lastDevicesKey = '';
+      await refresh();
+    } catch (e) { alert('Revoke failed. Please try again.'); }
+  }
+
+  $('connectForm').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    if (busy) return;
+    const input = $('passphrase');
+    const pass = input.value.trim();
+    const msg = $('connectMsg');
+    if (!pass) { showMsg(msg, 'warn', 'Enter the passphrase copied from the game.'); input.focus(); return; }
+    busy = true; $('connectBtn').disabled = true;
+    try {
+      const r = await fetch('/api/connect', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ passphrase: pass }) });
+      const data = await r.json().catch(() => ({}));
+      if (r.ok && data.ok) {
+        input.value = '';
+        showMsg(msg, 'ok', 'Connection started. The Host is talking to the game telemetry service; check the status above.');
+        setTimeout(() => hideMsg(msg), 6000);
+        await refresh();
+      } else {
+        showMsg(msg, 'crit', data.error || 'Connection failed.');
+      }
+    } catch (e) {
+      showMsg(msg, 'crit', 'Unable to reach the local Host.');
+    } finally {
+      busy = false; $('connectBtn').disabled = false;
+    }
+  });
+
+  $('readOnlyToggle').addEventListener('change', async (ev) => {
+    const want = ev.target.checked;
+    try {
+      const r = await fetch('/api/readonly', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ readOnly: want }) });
+      if (!r.ok) throw new Error('failed');
+      await refresh();
+    } catch (e) {
+      ev.target.checked = !want; $('readOnlySwitch').classList.toggle('on', !want);
+      alert('Update failed.');
+    }
+  });
+
+  $('rotateBtn').addEventListener('click', async () => {
+    if (!confirm('Generate a new pairing code? Already paired tablets stay connected, but the old QR/link will stop working.')) return;
+    try {
+      const r = await fetch('/api/pairing/rotate', { method: 'POST' });
+      if (!r.ok) throw new Error('failed');
+      await refresh();
+    } catch (e) { alert('Rotation failed.'); }
+  });
+
+  $('copyCodeBtn').addEventListener('click', () => copyText($('pairCode').textContent, $('inviteMsg'), 'Code copied to clipboard.'));
+  $('copyInviteBtn').addEventListener('click', () => copyText($('inviteUrl').value, $('inviteMsg'), 'Pairing link copied to clipboard.'));
+
+  refresh();
+  setInterval(refresh, 1000);
+})();
+</script>
+</body>
+</html>

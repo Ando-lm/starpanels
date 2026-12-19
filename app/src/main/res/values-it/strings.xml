@@ -1,0 +1,6 @@
+<resources>
+    <string name="monitor_title">StarPanels · monitoraggio attivo</string>
+    <string name="monitor_text">Allarmi e telemetria collegati all\'Host</string>
+    <string name="monitor_channel_name">Monitoraggio StarPanels</string>
+    <string name="monitor_channel_description">Mantiene il collegamento con l\'Host per ricevere gli allarmi anche fuori dall\'app.</string>
+</resources>

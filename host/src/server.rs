@@ -241,7 +241,7 @@ async fn handle_ws_connection(stream: TcpStream, peer: SocketAddr, tls: TlsAccep
     let first = match timeout(HELLO_TIMEOUT, ws.next()).await {
         Ok(Some(Ok(Message::Text(text)))) => text.as_str().to_owned(),
         _ => {
-            send_and_close(&mut ws, "HELLO_TIMEOUT", "Nessun messaggio di abbinamento ricevuto").await;
+            send_and_close(&mut ws, "HELLO_TIMEOUT", crate::i18n::t("No pairing message received", "Nessun messaggio di abbinamento ricevuto")).await;
             return Ok(());
         }
     };
@@ -253,17 +253,17 @@ async fn handle_ws_connection(stream: TcpStream, peer: SocketAddr, tls: TlsAccep
             token,
         }) => (protocol, device_name, pairing_code, token),
         Ok(_) => {
-            send_and_close(&mut ws, "HELLO_REQUIRED", "Il primo messaggio deve essere hello").await;
+            send_and_close(&mut ws, "HELLO_REQUIRED", crate::i18n::t("The first message must be hello", "Il primo messaggio deve essere hello")).await;
             return Ok(());
         }
         Err(_) => {
-            send_and_close(&mut ws, "BAD_MESSAGE", "Messaggio di abbinamento non valido").await;
+            send_and_close(&mut ws, "BAD_MESSAGE", crate::i18n::t("Invalid pairing message", "Messaggio di abbinamento non valido")).await;
             return Ok(());
         }
     };
     let (protocol, device_name, pairing_code, token) = hello;
     if protocol != Some(crate::model::PROTOCOL_VERSION) {
-        send_and_close(&mut ws, "PROTOCOL_UNSUPPORTED", "Versione del protocollo non supportata: aggiorna l'app").await;
+        send_and_close(&mut ws, "PROTOCOL_UNSUPPORTED", crate::i18n::t("Protocol version not supported: update the app", "Versione del protocollo non supportata: aggiorna l'app")).await;
         return Ok(());
     }
 
@@ -275,7 +275,7 @@ async fn handle_ws_connection(stream: TcpStream, peer: SocketAddr, tls: TlsAccep
                 send_and_close(
                     &mut ws,
                     "UNAUTHORIZED",
-                    "Abbinamento non più valido: esegui un nuovo abbinamento con il QR dell'Host",
+                    crate::i18n::t("Pairing is no longer valid: pair again with the Host QR code", "Abbinamento non più valido: esegui un nuovo abbinamento con il QR dell'Host"),
                 )
                 .await;
                 return Ok(());
@@ -290,7 +290,7 @@ async fn handle_ws_connection(stream: TcpStream, peer: SocketAddr, tls: TlsAccep
             }
         }
     } else {
-        send_and_close(&mut ws, "PAIRING_REQUIRED", "Serve un codice di abbinamento o un token già associato").await;
+        send_and_close(&mut ws, "PAIRING_REQUIRED", crate::i18n::t("A pairing code or an existing token is required", "Serve un codice di abbinamento o un token già associato")).await;
         return Ok(());
     };
 
@@ -331,7 +331,7 @@ async fn handle_ws_connection(stream: TcpStream, peer: SocketAddr, tls: TlsAccep
         match message {
             Message::Text(text) => {
                 if text.len() > WS_MAX_MESSAGE {
-                    shared.send_to_client(client_id, &error_json("BAD_MESSAGE", "Messaggio troppo grande"));
+                    shared.send_to_client(client_id, &error_json("BAD_MESSAGE", crate::i18n::t("Message too large", "Messaggio troppo grande")));
                     continue;
                 }
                 match serde_json::from_str::<ClientMessage>(text.as_str()) {
@@ -342,7 +342,7 @@ async fn handle_ws_connection(stream: TcpStream, peer: SocketAddr, tls: TlsAccep
                     }) => {
                         let action = action.trim().to_owned();
                         if action.is_empty() || action.len() > 128 {
-                            shared.send_to_client(client_id, &error_json("BAD_MESSAGE", "Azione non valida"));
+                            shared.send_to_client(client_id, &error_json("BAD_MESSAGE", crate::i18n::t("Invalid action", "Azione non valida")));
                             continue;
                         }
                         let request_id = normalize_request_id(request_id, "cmd");
@@ -370,10 +370,10 @@ async fn handle_ws_connection(stream: TcpStream, peer: SocketAddr, tls: TlsAccep
                         let _ = shared.engine_tx.send(EngineEvent::UpdateRule { request_id, rule });
                     }
                     Ok(ClientMessage::Hello { .. }) => {
-                        shared.send_to_client(client_id, &error_json("BAD_MESSAGE", "Sessione già autenticata"));
+                        shared.send_to_client(client_id, &error_json("BAD_MESSAGE", crate::i18n::t("Session already authenticated", "Sessione già autenticata")));
                     }
                     Err(_) => {
-                        shared.send_to_client(client_id, &error_json("BAD_MESSAGE", "Messaggio non valido"));
+                        shared.send_to_client(client_id, &error_json("BAD_MESSAGE", crate::i18n::t("Invalid message", "Messaggio non valido")));
                     }
                 }
             }
@@ -414,7 +414,11 @@ pub fn admin_router(shared: Arc<Shared>) -> Router {
 }
 
 async fn admin_index() -> Html<&'static str> {
-    Html(include_str!("../admin/index.html"))
+    if crate::i18n::italian() {
+        Html(include_str!("../admin/index.html"))
+    } else {
+        Html(include_str!("../admin/index.en.html"))
+    }
 }
 
 async fn api_status(State(shared): State<Arc<Shared>>) -> Json<Value> {
@@ -454,19 +458,19 @@ struct ConnectRequest {
 
 async fn api_connect(State(shared): State<Arc<Shared>>, Json(req): Json<ConnectRequest>) -> Response {
     if shared.demo {
-        return json_error(StatusCode::BAD_REQUEST, "L'Host è in modalità demo: riavvialo senza --demo per collegare il gioco.");
+        return json_error(StatusCode::BAD_REQUEST, crate::i18n::t("The Host is in demo mode: restart it without --demo to connect the game.", "L'Host è in modalità demo: riavvialo senza --demo per collegare il gioco."));
     }
     let trimmed = req.passphrase.trim();
     if trimmed.is_empty() {
-        return json_error(StatusCode::BAD_REQUEST, "Inserisci la passphrase copiata da Options > Comms, FOIP, VR & Head Tracking.");
+        return json_error(StatusCode::BAD_REQUEST, crate::i18n::t("Enter the passphrase copied from Options > Comms, FOIP, VR & Head Tracking.", "Inserisci la passphrase copiata da Options > Comms, FOIP, VR & Head Tracking."));
     }
     match Passphrase::parse(trimmed) {
         Ok(Some(_)) => {}
-        Ok(None) => return json_error(StatusCode::BAD_REQUEST, "La passphrase è vuota."),
+        Ok(None) => return json_error(StatusCode::BAD_REQUEST, crate::i18n::t("The passphrase is empty.", "La passphrase è vuota.")),
         Err(err) => {
             return json_error(
                 StatusCode::BAD_REQUEST,
-                &format!("Passphrase non valida: {err}. Deve essere ASCII stampabile, massimo 128 caratteri."),
+                &crate::lfmt!("Invalid passphrase: {}. It must be printable ASCII, at most 128 characters.", "Passphrase non valida: {}. Deve essere ASCII stampabile, massimo 128 caratteri.", err),
             )
         }
     }
@@ -477,9 +481,9 @@ async fn api_connect(State(shared): State<Arc<Shared>>, Json(req): Json<ConnectR
         })
         .is_err()
     {
-        return json_error(StatusCode::INTERNAL_SERVER_ERROR, "Motore dell'Host non disponibile.");
+        return json_error(StatusCode::INTERNAL_SERVER_ERROR, crate::i18n::t("Host engine unavailable.", "Motore dell'Host non disponibile."));
     }
-    Json(json!({ "ok": true, "message": "Connessione al gioco avviata." })).into_response()
+    Json(json!({ "ok": true, "message": crate::i18n::t("Game connection started.", "Connessione al gioco avviata.") })).into_response()
 }
 
 #[derive(Deserialize)]
@@ -507,7 +511,7 @@ struct RevokeRequest {
 async fn api_revoke_device(State(shared): State<Arc<Shared>>, Json(req): Json<RevokeRequest>) -> Response {
     let device_id = req.device_id.trim();
     if device_id.is_empty() {
-        return json_error(StatusCode::BAD_REQUEST, "deviceId mancante.");
+        return json_error(StatusCode::BAD_REQUEST, crate::i18n::t("missing deviceId", "deviceId mancante"));
     }
     let existed = shared.config.revoke(device_id);
     shared.kick_device(device_id);

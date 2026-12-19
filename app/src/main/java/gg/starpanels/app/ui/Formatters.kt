@@ -55,10 +55,10 @@ fun eta(seconds: Float?): String {
 fun distance(meters: Double?): String {
     if (meters == null || !meters.isFinite() || meters < 0.0) return EM_DASH
     return when {
-        meters < 1_000.0 -> "${meters.roundToInt()} m"
-        meters < 1_000_000.0 -> String.format(Locale.US, "%.1f km", meters / 1_000.0)
-        meters < 1_000_000_000.0 -> String.format(Locale.US, "%.1f Mm", meters / 1_000_000.0)
-        else -> String.format(Locale.US, "%.2f Gm", meters / 1_000_000_000.0)
+        meters < 1_000.0 -> t("%d m", meters.roundToInt())
+        meters < 1_000_000.0 -> t("%.1f km", meters / 1_000.0)
+        meters < 1_000_000_000.0 -> t("%.1f Mm", meters / 1_000_000.0)
+        else -> t("%.2f Gm", meters / 1_000_000_000.0)
     }
 }
 
@@ -72,24 +72,24 @@ fun masterModeLabel(raw: String?): String = when (raw) {
 }
 
 fun gearLabel(raw: String?): String = when (raw) {
-    "RETRACTED" -> "RITRATTO"
-    "DEPLOYED" -> "ESTESO"
-    "DEPLOYING" -> "IN USCITA"
-    "RETRACTING" -> "IN RIENTRO"
+    "RETRACTED" -> t("RETRACTED")
+    "DEPLOYED" -> t("EXTENDED")
+    "DEPLOYING" -> t("DEPLOYING")
+    "RETRACTING" -> t("RETRACTING")
     else -> EM_DASH
 }
 
 fun quantumStateLabel(raw: String?): String = when (raw) {
-    "OFF" -> "SPENTO"
-    "IDLE" -> "PRONTO"
-    "ALIGNING" -> "ALLINEAMENTO"
-    "TRAVELING" -> "IN VIAGGIO"
-    "COOLDOWN" -> "RAFFREDDAMENTO"
+    "OFF" -> t("OFF") // Italian "SPENTO", English "OFF"
+    "IDLE" -> t("READY")
+    "ALIGNING" -> t("ALIGNMENT")
+    "TRAVELING" -> t("TRAVELLING")
+    "COOLDOWN" -> t("COOLING DOWN")
     else -> EM_DASH
 }
 
 fun operatorModeLabel(raw: String?): String = when (raw) {
-    "FLIGHT" -> "VOLO"
+    "FLIGHT" -> t("FLIGHT")
     "COMBAT" -> "COMBAT"
     "QUANTUM_NAVIGATION" -> "QUANTUM"
     "MINING" -> "MINING"
@@ -98,27 +98,27 @@ fun operatorModeLabel(raw: String?): String = when (raw) {
     "REFUEL" -> "REFUEL"
     "TURRET" -> "TURRET"
     "MISSILE" -> "MISSILE"
-    "INACTIVE" -> "INATTIVA"
-    else -> "—"
+    "INACTIVE" -> t("INACTIVE")
+    else -> EM_DASH
 }
 
 fun doorOpenLabel(raw: String?): String = when (raw) {
-    "OPENED" -> "APERTE"
-    "CLOSED" -> "CHIUSE"
+    "OPENED" -> t("OPEN")
+    "CLOSED" -> t("CLOSED")
     else -> EM_DASH
 }
 
 fun doorLockLabel(raw: String?): String = when (raw) {
-    "LOCKED" -> "BLOCCATE"
-    "UNLOCKED" -> "SBLOCCATE"
+    "LOCKED" -> t("LOCKED")
+    "UNLOCKED" -> t("UNLOCKED")
     else -> EM_DASH
 }
 
 fun annunciatorLabel(state: String?): String = when (state) {
     "NOMINAL" -> "OK"
     "OFF" -> "OFF"
-    "MINOR_FLASHING", "MINOR_ON" -> "MINORE"
-    "MAJOR_FLASHING", "MAJOR_ON" -> "GRAVE"
+    "MINOR_FLASHING", "MINOR_ON" -> t("MINOR")
+    "MAJOR_FLASHING", "MAJOR_ON" -> t("MAJOR")
     else -> EM_DASH
 }
 
@@ -126,20 +126,20 @@ fun annunciatorLabel(state: String?): String = when (state) {
 fun contextLabel(snapshot: Snapshot?): String {
     if (snapshot == null) return "OFFLINE"
     val game = snapshot.game
-    if (game == null) return "IN ATTESA"
+    if (game == null) return t("WAITING")
     if (game.menuOpen) return "MENU"
     if (game.state != "IN_GAME") return "MENU"
     val actor = snapshot.actor
     val ship = snapshot.ship
     return when {
         actor?.locomotion == "EVA" -> "EVA"
-        actor?.locomotion == "ON_FOOT" -> "A PIEDI"
+        actor?.locomotion == "ON_FOOT" -> t("ON FOOT")
         actor?.crewRole == "GUNNER" -> "GUNNER"
         actor?.operatorMode == "COMBAT" || actor?.operatorMode == "MISSILE" -> "COMBAT"
-        actor?.crewRole == "CREW" -> "EQUIPAGGIO"
-        ship?.flight?.landed == true -> "A TERRA"
-        ship != null -> "PILOTA"
-        else -> "IN ATTESA"
+        actor?.crewRole == "CREW" -> t("CREW")
+        ship?.flight?.landed == true -> t("LANDED")
+        ship != null -> t("PILOT")
+        else -> t("WAITING")
     }
 }
 
@@ -155,41 +155,42 @@ fun timeHms(tsMs: Long): String {
 
 fun formatDelayMs(ms: Long): String {
     val s = ms / 1000f
-    return String.format(Locale.US, "%.1f", s).replace('.', ',') + " s"
+    // One decimal, using the user's locale separator (1.0 s in English, 1,0 s in Italian).
+    return String.format(Locale.getDefault(), "%.1f s", s)
 }
 
 fun formatReminder(secs: Long): String = when {
-    secs <= 0 -> "off"
-    secs % 60 == 0L -> "${secs / 60} min"
-    else -> "${secs} s"
+    secs <= 0 -> t("off")
+    secs % 60 == 0L -> t("%d min", secs / 60)
+    else -> t("%d s", secs)
 }
 
 /** Title for the preview banner in the rule editor. */
 fun ruleSampleTitle(rule: RuleConfig): String = when (rule.id) {
-    "fuel.h2.low" -> "H2 ${percentInt(rule.warningThreshold ?: 0.25f)}%"
-    "fuel.qt.low" -> "QT ${percentInt(rule.warningThreshold ?: 0.20f)}%"
-    "shield.low" -> "Scudi ${percentInt(rule.warningThreshold ?: 0.20f)}%"
-    "hull.low" -> "Scafo ${percentInt(rule.warningThreshold ?: 0.35f)}%"
-    "pilot.oxygen.low" -> "Ossigeno ${percentInt(rule.warningThreshold ?: 0.25f)}%"
-    "pilot.health.low" -> "Salute ${percentInt(rule.warningThreshold ?: 0.30f)}%"
-    else -> rule.title.uppercase(Locale.ITALIAN)
+    "fuel.h2.low" -> t("H2 %d%%", percentInt(rule.warningThreshold ?: 0.25f))
+    "fuel.qt.low" -> t("QT %d%%", percentInt(rule.warningThreshold ?: 0.20f))
+    "shield.low" -> t("Shields %d%%", percentInt(rule.warningThreshold ?: 0.20f))
+    "hull.low" -> t("Hull %d%%", percentInt(rule.warningThreshold ?: 0.35f))
+    "pilot.oxygen.low" -> t("Oxygen %d%%", percentInt(rule.warningThreshold ?: 0.25f))
+    "pilot.health.low" -> t("Health %d%%", percentInt(rule.warningThreshold ?: 0.30f))
+    else -> rule.title.uppercase(Locale.getDefault())
 }
 
 fun contextTitle(id: String): String = when (id) {
-    "inFlight" -> "In volo"
-    "landed" -> "A terra"
-    "onFoot" -> "A piedi"
-    "combat" -> "Combat"
+    "inFlight" -> t("In flight")
+    "landed" -> t("Landed")
+    "onFoot" -> t("On foot")
+    "combat" -> t("Combat")
     else -> id
 }
 
 fun familyTitle(id: String): String = when (id) {
-    "fuel" -> "Carburante"
-    "shields" -> "Scudi"
-    "hull" -> "Scafo"
-    "threat" -> "Minacce"
-    "systems" -> "Sistemi"
-    "pilot" -> "Pilota"
-    "combat" -> "Combattimento"
+    "fuel" -> t("Fuel")
+    "shields" -> t("Shields")
+    "hull" -> t("Hull")
+    "threat" -> t("Threats")
+    "systems" -> t("Systems")
+    "pilot" -> t("Pilot")
+    "combat" -> t("Combat")
     else -> id
 }

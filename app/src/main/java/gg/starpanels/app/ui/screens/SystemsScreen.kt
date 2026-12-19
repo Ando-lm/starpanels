@@ -1,5 +1,6 @@
 package gg.starpanels.app.ui.screens
 
+import gg.starpanels.app.ui.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -49,8 +50,8 @@ fun SystemsScreen(state: UiState, onCommand: (String, Int?) -> Unit, modifier: M
     val ship = state.snapshot?.ship
     if (state.snapshot == null || ship == null) {
         EmptyTelemetryPanel(
-            title = "Sistemi non disponibili",
-            detail = "Alimentazione, IFCS e annunciatori arrivano dalla telemetria della nave quando ne prendi il controllo.",
+            title = t("Systems unavailable"),
+            detail = t("Power, IFCS and annunciators come from ship telemetry once you take control."),
             modifier = modifier,
         )
         return
@@ -79,12 +80,12 @@ private fun PowerControlsCard(
     Panel(modifier = modifier, padding = PaddingValues(horizontal = 15.dp, vertical = 11.dp)) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("Alimentazione")
-                Chip("Comandi allowlisted", tone = AvTone.OK, dot = true)
+                Eyebrow(t("Power"))
+                Chip(t("Allowlisted commands"), tone = AvTone.OK, dot = true)
             }
             Spacer(Modifier.height(3.dp))
             Text(
-                "Flight Ready accende la nave; ogni interruttore invia il comando opposto allo stato letto dalla telemetria.",
+                t("Flight Ready powers the ship up for flight; each switch sends the opposite command to the state read from telemetry."),
                 style = AvType.body.copy(fontSize = 9.8.sp, color = Av.Dim, lineHeight = 13.sp),
                 maxLines = 2,
             )
@@ -97,7 +98,7 @@ private fun PowerControlsCard(
             val powerPending = ctx.pending(powerAction)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 AvButton(
-                    text = if (flightReadyPending) "Invio…" else "Flight ready",
+                    text = if (flightReadyPending) t("Sending…") else "Flight ready",
                     onClick = { onCommand(flightReadyAction, null) },
                     modifier = Modifier.weight(1f),
                     tone = if (flightReadyLikely) BtnTone.OK_OUTLINE else BtnTone.PRIMARY,
@@ -108,9 +109,9 @@ private fun PowerControlsCard(
                 )
                 AvButton(
                     text = when {
-                        powerPending -> "Invio…"
-                        shipPowered -> "Spegni nave"
-                        else -> "Accendi nave"
+                        powerPending -> t("Sending…")
+                        shipPowered -> t("Power off ship")
+                        else -> t("Power on ship")
                     },
                     onClick = { onCommand(powerAction, null) },
                     modifier = Modifier.weight(1f),
@@ -122,21 +123,21 @@ private fun PowerControlsCard(
             }
             Spacer(Modifier.height(5.dp))
             PowerRow(
-                label = "Scudi", detail = "generatori + emettitori",
+                label = t("Shields"), detail = t("generators + emitters"),
                 on = power?.shieldsOn,
                 onAction = "v_power_set_shields_on", offAction = "v_power_set_shields_off",
                 ctx = ctx, emphasizeOff = true, onCommand = onCommand, modifier = Modifier.weight(1f),
             )
             Box(Modifier.fillMaxWidth().height(1.dp).background(Av.Line))
             PowerRow(
-                label = "Armi", detail = "gruppo armi",
+                label = t("Weapons"), detail = t("weapon group"),
                 on = power?.weapons,
                 onAction = "v_power_set_weapons_on", offAction = "v_power_set_weapons_off",
                 ctx = ctx, emphasizeOff = false, onCommand = onCommand, modifier = Modifier.weight(1f),
             )
             Box(Modifier.fillMaxWidth().height(1.dp).background(Av.Line))
             PowerRow(
-                label = "Motori", detail = "propulsori",
+                label = t("Engines"), detail = "propulsori",
                 on = power?.engines,
                 onAction = "v_power_set_thrusters_on", offAction = "v_power_set_thrusters_off",
                 ctx = ctx, emphasizeOff = true, onCommand = onCommand, modifier = Modifier.weight(1f),
@@ -174,7 +175,7 @@ private fun PowerRow(
                 maxLines = 1,
             )
             Text(
-                if (pending) "invio comando…" else detail,
+                if (pending) t("sending command…") else detail,
                 style = AvType.mono.copy(fontSize = 8.2.sp, color = if (pending) Av.Ok.copy(alpha = 0.8f) else Av.Dim, letterSpacing = 0.45.sp),
                 maxLines = 1,
             )
@@ -202,18 +203,18 @@ private fun PowerRow(
 @Composable
 private fun OnboardSystemsCard(power: PowerInfo?, modifier: Modifier = Modifier) {
     val entries = listOf(
-        Triple("Reattori", power?.powerplants, "powerplants"),
+        Triple(t("Reactors"), power?.powerplants, "powerplants"),
         Triple("Cooler", power?.coolers, "coolers"),
-        Triple("Supporto vitale", power?.lifeSupport, "life_support"),
-        Triple("Gravità", power?.gravityGenerators, "gravity_generators"),
-        Triple("Sensori", power?.sensors, "sensors"),
-        Triple("Emettitori scudi", power?.shieldEmitters, "shield_emitters"),
+        Triple(t("Life support"), power?.lifeSupport, "life_support"),
+        Triple(t("Gravity"), power?.gravityGenerators, "gravity_generators"),
+        Triple(t("Sensors"), power?.sensors, "sensors"),
+        Triple(t("Shield emitters"), power?.shieldEmitters, "shield_emitters"),
     )
     Panel(modifier = modifier, padding = PaddingValues(horizontal = 15.dp, vertical = 10.dp)) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("Sistemi di bordo")
-                Kicker("stato · sola lettura", color = Av.Dim)
+                Eyebrow(t("Onboard systems"))
+                Kicker(t("state · read only"), color = Av.Dim)
             }
             Spacer(Modifier.height(7.dp))
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -271,25 +272,25 @@ private fun IfcsCard(
     modifier: Modifier = Modifier,
 ) {
     val entries = listOf(
-        IfcsEntry("Volo accoppiato", "coupled", "v_ifcs_vector_decoupling_toggle", ifcs?.coupled?.active),
-        IfcsEntry("ESP", "assistenza mirino", "v_ifcs_toggle_esp", ifcs?.esp?.active),
-        IfcsEntry("G-Safe", "limite G", "v_ifcs_gsafe_toggle", ifcs?.gSafe?.active),
-        IfcsEntry("Stabilità", "stabilizzazione", "v_ifcs_stability_toggle", ifcs?.stability?.active),
-        IfcsEntry("Prossimità", "assistenza collisione", "v_ifcs_proximity_assist_toggle", ifcs?.proximityAssist?.active),
-        IfcsEntry("Comp. gravità", "gravity compensation", "v_ifcs_gravity_compensation_toggle", ifcs?.gravityCompensation?.active),
-        IfcsEntry("Limitatore", "speed limiter", "v_ifcs_speed_limiter_toggle", ifcs?.speedLimiter?.active),
-        IfcsEntry("Nucleo IFCS", "core", "v_ifcs_core_toggle", ifcs?.core?.active),
-        IfcsEntry("Comp. vento", "wind compensation", "v_ifcs_wind_compensation_toggle", ifcs?.windCompensation?.active),
+        IfcsEntry(t("Coupled flight"), t("coupled"), "v_ifcs_vector_decoupling_toggle", ifcs?.coupled?.active),
+        IfcsEntry("ESP", t("aim assist"), "v_ifcs_toggle_esp", ifcs?.esp?.active),
+        IfcsEntry("G-Safe", t("G limit"), "v_ifcs_gsafe_toggle", ifcs?.gSafe?.active),
+        IfcsEntry(t("Stability"), t("stabilization"), "v_ifcs_stability_toggle", ifcs?.stability?.active),
+        IfcsEntry(t("Proximity"), t("collision assist"), "v_ifcs_proximity_assist_toggle", ifcs?.proximityAssist?.active),
+        IfcsEntry(t("Gravity comp."), t("gravity compensation"), "v_ifcs_gravity_compensation_toggle", ifcs?.gravityCompensation?.active),
+        IfcsEntry(t("Limiter"), t("speed limiter"), "v_ifcs_speed_limiter_toggle", ifcs?.speedLimiter?.active),
+        IfcsEntry(t("IFCS core"), t("core"), "v_ifcs_core_toggle", ifcs?.core?.active),
+        IfcsEntry(t("Wind comp."), t("wind compensation"), "v_ifcs_wind_compensation_toggle", ifcs?.windCompensation?.active),
     )
     Panel(modifier = modifier, padding = PaddingValues(horizontal = 15.dp, vertical = 11.dp)) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("IFCS · Controllo volo")
-                Kicker("tocca per cambiare")
+                Eyebrow(t("IFCS · Flight control"))
+                Kicker(t("tap to change"))
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                "Le azioni IFCS sono toggle allowlisted. Lo stato si aggiorna solo quando il gioco lo conferma.",
+                t("IFCS actions are allowlisted toggles. The state only updates when the game confirms it."),
                 style = AvType.body.copy(fontSize = 9.8.sp, color = Av.Dim, lineHeight = 13.sp),
                 maxLines = 2,
             )
@@ -342,9 +343,9 @@ private fun IfcsCell(
             Spacer(Modifier.height(2.dp))
             Text(
                 when {
-                    pending -> "invio comando…"
-                    entry.active == true -> "ON · ${entry.detail}"
-                    entry.active == false -> "OFF · ${entry.detail}"
+                    pending -> t("sending command…")
+                    entry.active == true -> t("ON · %s", entry.detail)
+                    entry.active == false -> t("OFF · %s", entry.detail)
                     else -> entry.detail
                 },
                 style = AvType.mono.copy(

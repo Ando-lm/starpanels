@@ -6,6 +6,7 @@ pub mod config;
 pub mod demo;
 pub mod engine;
 pub mod game;
+pub mod i18n;
 pub mod model;
 pub mod normalize;
 pub mod protocol;

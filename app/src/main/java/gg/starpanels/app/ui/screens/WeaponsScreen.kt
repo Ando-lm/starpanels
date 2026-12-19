@@ -1,5 +1,6 @@
 package gg.starpanels.app.ui.screens
 
+import gg.starpanels.app.ui.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -61,8 +62,8 @@ fun WeaponsScreen(state: UiState, onCommand: (String, Int?) -> Unit, modifier: M
     val weapons = snap?.weapons
     if (snap == null || ship == null || weapons == null) {
         EmptyTelemetryPanel(
-            title = "Armi non disponibili",
-            detail = "Il blocchetto armi arriva dal gioco quando i controlli delle armi sono disponibili nel sedile che occupi.",
+            title = t("Weapons unavailable"),
+            detail = t("The weapons block comes from the game when weapon controls are available in your current seat."),
             modifier = modifier,
         )
         return
@@ -89,7 +90,7 @@ private fun WeaponsListCard(weapons: WeaponsInfo, modifier: Modifier = Modifier)
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Eyebrow("Gruppo armi")
+                    Eyebrow(t("Weapon group"))
                     Spacer(Modifier.width(10.dp))
                     Chip(weapons.presetName.ifBlank { EM_DASH }, tone = AvTone.OK, dot = true)
                 }
@@ -100,7 +101,7 @@ private fun WeaponsListCard(weapons: WeaponsInfo, modifier: Modifier = Modifier)
                     )
                     Spacer(Modifier.width(7.dp))
                     Text(
-                        "pronte\nal fuoco",
+                        t("ready\\nto fire"),
                         style = AvType.mono.copy(fontSize = 7.3.sp, color = Av.Dim, lineHeight = 9.sp, letterSpacing = 0.4.sp),
                         modifier = Modifier.padding(bottom = 4.dp),
                     )
@@ -114,7 +115,7 @@ private fun WeaponsListCard(weapons: WeaponsInfo, modifier: Modifier = Modifier)
                 }
                 if (weapons.items.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Nessuna arma montata o nessun dato armi disponibile.", style = AvType.body, textAlign = TextAlign.Center)
+                        Text(t("No weapons mounted or no weapon data available."), style = AvType.body, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -125,13 +126,13 @@ private fun WeaponsListCard(weapons: WeaponsInfo, modifier: Modifier = Modifier)
 @Composable
 private fun WeaponRow(index: Int, item: WeaponItemInfo, modifier: Modifier = Modifier) {
     val status = when {
-        item.readyToFire -> "PRONTA" to AvTone.OK
-        !item.isPowered -> "SPENTA" to AvTone.NEUTRAL
-        else -> "NON PRONTA" to AvTone.WARN
+        item.readyToFire -> t("READY") to AvTone.OK
+        !item.isPowered -> t("SPENT") to AvTone.NEUTRAL
+        else -> t("NOT READY") to AvTone.WARN
     }
     val sub = buildList {
         add(if (item.isPowered) "alimentata" else "spenta")
-        add(if (item.containedInPreset) "nel preset" else "fuori preset")
+        add(if (item.containedInPreset) t("in preset") else t("out of preset"))
     }.joinToString(" · ").uppercase(Locale.ITALIAN)
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -141,7 +142,7 @@ private fun WeaponRow(index: Int, item: WeaponItemInfo, modifier: Modifier = Mod
         )
         Column(Modifier.weight(1f)) {
             Text(
-                item.name.ifBlank { "Arma senza nome" },
+                item.name.ifBlank { t("Unnamed weapon") },
                 style = AvType.rowTitle.copy(fontSize = 21.sp, letterSpacing = 0.75.sp, color = if (item.isPowered) Av.Text else Av.Muted),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -169,22 +170,22 @@ private fun WeaponsSettingsCard(
     Panel(modifier = modifier, padding = PaddingValues(horizontal = 15.dp, vertical = 10.dp)) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Eyebrow("Impostazioni mirino e fuoco")
-                Kicker("stato dalla telemetria · tocca per cambiare")
+                Eyebrow(t("Sight and fire settings"))
+                Kicker(t("state from telemetry · tap to change"))
             }
             Spacer(Modifier.height(6.dp))
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    SettingCell("Gimbal", "bloccati / liberi", Modifier.weight(1f).fillMaxHeight()) {
+                    SettingCell("Gimbal", t("locked / free"), Modifier.weight(1f).fillMaxHeight()) {
                         BinarySetting(
-                            firstLabel = "BLOCCATI", secondLabel = "LIBERI",
+                            firstLabel = t("LOCKED"), secondLabel = t("FREE"),
                             firstSelected = s.gimbalsLocked,
                             firstAction = "v_weapon_gimbals_state_set_locked",
                             secondAction = "v_weapon_gimbals_state_set_unlocked",
                             ctx = ctx, onCommand = onCommand,
                         )
                     }
-                    SettingCell("Fuoco scaglionato", "staggered fire", Modifier.weight(1f).fillMaxHeight()) {
+                    SettingCell(t("Staggered fire"), "staggered fire", Modifier.weight(1f).fillMaxHeight()) {
                         OnOffSetting(
                             on = s.staggeredFire,
                             onAction = "v_weapon_staggered_fire_on",
@@ -194,7 +195,7 @@ private fun WeaponsSettingsCard(
                     }
                 }
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    SettingCell("Pip di puntamento", "lead / lag", Modifier.weight(1f).fillMaxHeight()) {
+                    SettingCell(t("Lead pips"), "lead / lag", Modifier.weight(1f).fillMaxHeight()) {
                         BinarySetting(
                             firstLabel = "LEAD", secondLabel = "LAG",
                             firstSelected = !s.useLagPips,
@@ -203,7 +204,7 @@ private fun WeaponsSettingsCard(
                             ctx = ctx, onCommand = onCommand,
                         )
                     }
-                    SettingCell("Pip a dissolvenza", "fading pips", Modifier.weight(1f).fillMaxHeight()) {
+                    SettingCell(t("Fading pips"), "fading pips", Modifier.weight(1f).fillMaxHeight()) {
                         OnOffSetting(
                             on = s.useFadingPips,
                             onAction = "v_weapon_pip_fade_on",
@@ -213,16 +214,16 @@ private fun WeaponsSettingsCard(
                     }
                 }
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    SettingCell("Combinazione pip", "combinato / singolo", Modifier.weight(1f).fillMaxHeight()) {
+                    SettingCell(t("Pip combination"), t("combined / single"), Modifier.weight(1f).fillMaxHeight()) {
                         BinarySetting(
-                            firstLabel = "COMBINATO", secondLabel = "SINGOLO",
+                            firstLabel = t("COMBINED"), secondLabel = t("SINGLE"),
                             firstSelected = !s.useSinglePips,
                             firstAction = "v_weapon_pip_combination_type_set_combined_weapon_group",
                             secondAction = "v_weapon_pip_combination_type_set_single",
                             ctx = ctx, onCommand = onCommand,
                         )
                     }
-                    SettingCell("Linee di precisione", "precision lines", Modifier.weight(1f).fillMaxHeight()) {
+                    SettingCell(t("Precision lines"), "precision lines", Modifier.weight(1f).fillMaxHeight()) {
                         OnOffSetting(
                             on = s.precisionLines,
                             onAction = "v_weapon_pip_prec_line_on",
@@ -232,7 +233,7 @@ private fun WeaponsSettingsCard(
                     }
                 }
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    SettingCell("UI magnificata", "magnified ui", Modifier.weight(1f).fillMaxHeight()) {
+                    SettingCell(t("Magnified UI"), "magnified ui", Modifier.weight(1f).fillMaxHeight()) {
                         OnOffSetting(
                             on = s.magnifiedUi,
                             onAction = "v_weapon_ui_scale_on",
@@ -240,7 +241,7 @@ private fun WeaponsSettingsCard(
                             ctx = ctx, onCommand = onCommand,
                         )
                     }
-                    SettingCell("Preset attivo", "letto dalla nave", Modifier.weight(1f).fillMaxHeight()) {
+                    SettingCell(t("Active preset"), t("read from ship"), Modifier.weight(1f).fillMaxHeight()) {
                         Box(
                             Modifier
                                 .fillMaxWidth()
@@ -324,8 +325,8 @@ private fun CountermeasuresCard(weapons: WeaponsInfo, modifier: Modifier = Modif
     Panel(modifier = modifier, padding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("Contromisure")
-                Chip("Sola lettura", tone = AvTone.NEUTRAL)
+                Eyebrow(t("Countermeasures"))
+                Chip(t("Read only"), tone = AvTone.NEUTRAL)
             }
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth()) {
@@ -371,7 +372,7 @@ private fun CounterBlock(label: String, sub: String, count: Int?, modifier: Modi
             }
         }
         Spacer(Modifier.height(5.dp))
-        Text("cariche nei pod", style = AvType.mono.copy(fontSize = 7.2.sp, color = Av.Dim, letterSpacing = 0.3.sp), maxLines = 1)
+        Text(t("rounds in pods"), style = AvType.mono.copy(fontSize = 7.2.sp, color = Av.Dim, letterSpacing = 0.3.sp), maxLines = 1)
     }
 }
 
@@ -390,14 +391,14 @@ private fun IntegrityCard(ship: ShipInfo, modifier: Modifier = Modifier) {
     Panel(modifier = modifier, padding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("Integrità")
+                Eyebrow(t("Integrity"))
                 Kicker("sintesi")
             }
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth()) {
-                IntegrityCell("Scudi", "generatori", when (shieldsOn) { true -> "ON"; false -> "OFF"; null -> EM_DASH }, if (shieldsOn == false) Av.Crit else if (shieldsOn == true) Av.Ok else Av.Dim, Modifier.weight(1f))
+                IntegrityCell(t("Shields"), "generatori", when (shieldsOn) { true -> "ON"; false -> "OFF"; null -> EM_DASH }, if (shieldsOn == false) Av.Crit else if (shieldsOn == true) Av.Ok else Av.Dim, Modifier.weight(1f))
                 Box(Modifier.width(1.dp).height(42.dp).background(Av.Line))
-                IntegrityCell("Scafo", "integrità", ratioOrDash(ship.health), Av.Text, Modifier.weight(1f).padding(start = 12.dp))
+                IntegrityCell(t("Hull"), t("integrity"), ratioOrDash(ship.health), Av.Text, Modifier.weight(1f).padding(start = 12.dp))
             }
             Spacer(Modifier.height(7.dp))
             Box(Modifier.fillMaxWidth().height(1.dp).background(Av.Line))
@@ -431,12 +432,12 @@ private fun ApiLimitsCard(modifier: Modifier = Modifier) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Info, contentDescription = null, tint = Av.Info, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(7.dp))
-                Eyebrow("Confini dell'API", color = Av.Info)
+                Eyebrow(t("API boundaries"), color = Av.Info)
             }
             Spacer(Modifier.height(7.dp))
             Text(
-                "Tiro, lancio di decoy e noise e cambio del gruppo armi non sono esposti dal servizio telemetry del gioco. " +
-                    "Qui puoi leggere stato e contromisure e cambiare la configurazione del mirino; per aprire il fuoco usa i comandi di gioco.",
+                t("Firing, deploying decoys/noise and changing the weapon group are not exposed by the game telemetry service. ") +
+                    t("Here you can read state and countermeasures and change the sight configuration; use the game controls to open fire."),
                 style = AvType.body.copy(fontSize = 10.2.sp, lineHeight = 14.5.sp, color = Av.Text2),
             )
         }

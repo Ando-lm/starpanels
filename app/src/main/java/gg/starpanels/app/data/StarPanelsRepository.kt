@@ -1,5 +1,7 @@
 package gg.starpanels.app.data
 
+import gg.starpanels.app.ui.t
+
 import android.content.Context
 import android.os.Build
 import android.os.SystemClock
@@ -179,22 +181,22 @@ class StarPanelsRepository(
         connectingAsPairing = false
         handshakeAuthError = null
         _state.value = UiState()
-        _toasts.tryEmit(UiToast("Tablet disaccoppiato dall'Host", UiToastTone.INFO))
+        _toasts.tryEmit(UiToast(t("Tablet unpaired from the Host"), UiToastTone.INFO))
     }
 
     /** Sends one allowlisted action after an explicit tap. Returns the request id, or null. */
     fun sendCommand(action: String, holdMs: Int? = null): String? {
         val st = _state.value
         if (st.readOnly) {
-            toast("Host in modalità solo lettura: comando non inviato", UiToastTone.WARN)
+            toast(t("Host is in read-only mode: command not sent"), UiToastTone.WARN)
             return null
         }
         if (!st.connected || st.localLinkLost) {
-            toast("Host non collegato: comando non inviato", UiToastTone.WARN)
+            toast(t("Host not connected: command not sent"), UiToastTone.WARN)
             return null
         }
         if (st.catalog.actions.none { it.name == action }) {
-            toast("Azione non disponibile in questo contesto", UiToastTone.WARN)
+            toast(t("Action not available in this context"), UiToastTone.WARN)
             return null
         }
         if (st.pendingActions.containsKey(action)) return null
@@ -209,7 +211,7 @@ class StarPanelsRepository(
         val sent = socket?.send(payload) == true
         if (!sent) {
             _state.update { it.copy(pendingActions = it.pendingActions - action) }
-            toast("Host non collegato: comando non inviato", UiToastTone.WARN)
+            toast(t("Host not connected: command not sent"), UiToastTone.WARN)
             return null
         }
         return requestId
@@ -218,7 +220,7 @@ class StarPanelsRepository(
     fun updateRule(rule: RuleConfig) {
         val st = _state.value
         if (!st.connected || st.localLinkLost || socket == null) {
-            toast("Host non collegato: regola non salvata", UiToastTone.CRIT)
+            toast(t("Host not connected: rule not saved"), UiToastTone.CRIT)
             return
         }
         val requestId = "rule-${requestSeq.incrementAndGet()}"
@@ -228,7 +230,7 @@ class StarPanelsRepository(
             put("rule", json.encodeToJsonElement(RuleConfig.serializer(), rule))
         }.toString()
         if (socket?.send(payload) != true) {
-            toast("Invio non riuscito: regola non salvata", UiToastTone.CRIT)
+            toast(t("Send failed: rule not saved"), UiToastTone.CRIT)
         }
     }
 
@@ -317,7 +319,7 @@ class StarPanelsRepository(
             "welcome" -> {
                 val protocol = root["protocol"]?.jsonPrimitive?.contentOrNull?.toIntOrNull()
                 if (protocol != 1) {
-                    handshakeAuthError = "Versione del protocollo non supportata: aggiorna l'app o l'Host."
+                    handshakeAuthError = t("Protocol version not supported: update the app or the Host.")
                     socket?.close(1000, "protocol")
                     return
                 }
@@ -331,7 +333,7 @@ class StarPanelsRepository(
                 handshakeAuthError = null
                 if (pairing != null) {
                     if (rawToken.isNullOrBlank()) {
-                        handshakeAuthError = "L'Host non ha rilasciato un token di abbinamento."
+                        handshakeAuthError = t("The Host did not issue a pairing token.")
                         socket?.close(1000, "no token")
                         return
                     }
@@ -429,13 +431,13 @@ class StarPanelsRepository(
             "ruleResult" -> {
                 val ok = root.bool("ok")
                 val message = root["message"]?.jsonPrimitive?.contentOrNull
-                if (ok) toast("Regola salvata", UiToastTone.INFO)
-                else toast(message ?: "Regola non salvata", UiToastTone.CRIT)
+                if (ok) toast(t("Rule saved"), UiToastTone.INFO)
+                else toast(message ?: t("Rule not saved"), UiToastTone.CRIT)
             }
 
             "error" -> {
                 val code = root["code"]?.jsonPrimitive?.contentOrNull.orEmpty()
-                val message = root["message"]?.jsonPrimitive?.contentOrNull ?: "Errore dell'Host"
+                val message = root["message"]?.jsonPrimitive?.contentOrNull ?: t("Host error")
                 handleHostError(code, message, id)
             }
         }
@@ -490,7 +492,7 @@ class StarPanelsRepository(
                     pairing = false,
                     connected = false,
                     localLinkLost = false,
-                    pairError = authError ?: "Impossibile raggiungere l'Host. Controlla che sia avviato e che il tablet sia sulla stessa rete Wi-Fi.",
+                    pairError = authError ?: t("Unable to reach the Host. Check that it is running and that the tablet is on the same Wi-Fi network."),
                     pendingActions = emptyMap(),
                 )
             }
@@ -584,15 +586,15 @@ class StarPanelsRepository(
     }
 
     private fun commandErrorMessage(status: String, action: String): String = when (status) {
-        "READ_ONLY" -> "Host in modalità solo lettura"
-        "UNKNOWN_ACTION" -> "Azione non disponibile in questo contesto"
-        "HOLD_NOT_ALLOWED" -> "Questa azione non supporta la pressione prolungata"
-        "RATE_LIMITED" -> "Attendi un istante prima di ripetere la stessa azione"
-        "MAP_INACTIVE" -> "Azione non disponibile in questo momento"
-        "FILTERED" -> "Il gioco sta bloccando l'azione in questo momento"
-        "NOT_CONNECTED" -> "Gioco non collegato: comando non inviato"
-        "FAILED" -> "Comando non riuscito ($action)"
-        else -> "Comando non riuscito: $status"
+        "READ_ONLY" -> t("Host in read-only mode")
+        "UNKNOWN_ACTION" -> t("Action not available in this context")
+        "HOLD_NOT_ALLOWED" -> t("This action does not support a long press")
+        "RATE_LIMITED" -> t("Wait a moment before repeating the same action")
+        "MAP_INACTIVE" -> t("Action not available right now")
+        "FILTERED" -> t("The game is currently blocking the action")
+        "NOT_CONNECTED" -> t("Game not connected: command not sent")
+        "FAILED" -> t("Command failed (%s)", action)
+        else -> t("Command failed: %s", status)
     }
 
     private fun JsonObject.bool(key: String): Boolean = this[key]?.jsonPrimitive?.contentOrNull == "true"
@@ -609,10 +611,10 @@ private class PinnedTrustManager(fingerprintHex: String) : X509TrustManager {
     private val expected = fingerprintHex.trim().lowercase().replace(":", "")
 
     override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) {
-        val leaf = chain?.firstOrNull() ?: throw CertificateException("Il server non ha presentato un certificato")
+        val leaf = chain?.firstOrNull() ?: throw CertificateException(t("The server did not present a certificate"))
         val actual = MessageDigest.getInstance("SHA-256").digest(leaf.encoded).joinToString("") { "%02x".format(it) }
         if (actual != expected) {
-            throw CertificateException("L'impronta TLS dell'Host non corrisponde al QR di abbinamento")
+            throw CertificateException(t("The Host TLS fingerprint does not match the pairing QR code"))
         }
     }
 

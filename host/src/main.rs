@@ -8,6 +8,7 @@ use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 
 use starpanels_host::config::ConfigStore;
+use starpanels_host::i18n::t;
 use starpanels_host::protocol::local_ipv4_addresses;
 use starpanels_host::server::{admin_router, run_ws_server, Shared};
 use starpanels_host::{engine, tls};
@@ -16,28 +17,28 @@ use starpanels_host::{engine, tls};
 #[command(
     name = "starpanels-host",
     version,
-    about = "Collega la telemetria locale di Star Citizen al tablet StarPanels (Windows e Linux)."
+    about = "Bridges Star Citizen's local telemetry service to the StarPanels tablet (Windows and Linux)."
 )]
 struct Args {
-    /// Avvia la nave dimostrativa senza collegarsi al gioco (nessuna passphrase richiesta).
+    /// Start the demo ship without connecting to the game (no passphrase required).
     #[arg(long)]
     demo: bool,
-    /// Indirizzo del servizio telemetry locale del gioco.
+    /// Address of the game's local telemetry service.
     #[arg(long, default_value = "127.0.0.1:2942")]
     game_addr: String,
-    /// Porta WSS per il tablet (in ascolto sulla LAN).
+    /// WSS port for the tablet (listening on the LAN).
     #[arg(long, default_value_t = 4747)]
     port: u16,
-    /// Porta del pannello amministrativo locale (solo 127.0.0.1).
+    /// Local admin dashboard port (127.0.0.1 only).
     #[arg(long, default_value_t = 4780)]
     admin_port: u16,
-    /// Indirizzo del PC inserito nel QR. Default: primo IP LAN privato trovato.
+    /// PC address placed in the pairing QR code. Default: first private LAN IPv4 address found.
     #[arg(long)]
     advertise_host: Option<String>,
-    /// Cartella dati (configurazione, certificato TLS). Default: cartella dati utente/starpanels.
+    /// Data directory (configuration, TLS certificate). Default: user data directory/starpanels.
     #[arg(long)]
     data_dir: Option<PathBuf>,
-    /// Blocca tutti i comandi del tablet (modalità solo lettura).
+    /// Reject every command from the tablet (read-only monitoring mode).
     #[arg(long)]
     read_only: bool,
 }
@@ -76,21 +77,21 @@ async fn main() -> anyhow::Result<()> {
     let args = Args::parse();
     let data_dir = args.data_dir.clone().unwrap_or_else(default_data_dir);
     let config =
-        Arc::new(ConfigStore::load_or_create(&data_dir).context("inizializzazione della configurazione fallita")?);
+        Arc::new(ConfigStore::load_or_create(&data_dir).context("failed to initialise configuration")?);
     if args.read_only {
         config.set_read_only(true);
     }
-    let tls_material = tls::load_or_create(&data_dir).context("inizializzazione TLS fallita")?;
+    let tls_material = tls::load_or_create(&data_dir).context("TLS initialisation failed")?;
 
     let ws_addr: SocketAddr = format!("0.0.0.0:{}", args.port)
         .parse()
-        .context("indirizzo di ascolto WSS non valido")?;
+        .context("invalid WSS listen address")?;
     let ws_listener = TcpListener::bind(ws_addr)
         .await
-        .with_context(|| format!("impossibile aprire la porta WSS {}", args.port))?;
+        .with_context(|| format!("cannot bind WSS port {}", args.port))?;
     let admin_listener = TcpListener::bind(("127.0.0.1", args.admin_port))
         .await
-        .with_context(|| format!("impossibile aprire la porta admin locale {}", args.admin_port))?;
+        .with_context(|| format!("cannot bind local admin port {}", args.admin_port))?;
 
     let addresses = local_ipv4_addresses();
     let advertise_host = args
@@ -112,7 +113,7 @@ async fn main() -> anyhow::Result<()> {
     let admin_app = admin_router(Arc::clone(&shared));
     tokio::spawn(async move {
         if let Err(err) = axum::serve(admin_listener, admin_app).await {
-            tracing::error!("pannello admin terminato: {err}");
+            tracing::error!("admin dashboard stopped: {err}");
         }
     });
 
@@ -120,33 +121,46 @@ async fn main() -> anyhow::Result<()> {
     let ws_tls = tls_material.acceptor;
     tokio::spawn(async move {
         if let Err(err) = run_ws_server(ws_listener, ws_tls, ws_shared).await {
-            tracing::error!("server WSS terminato: {err}");
+            tracing::error!("WSS server stopped: {err}");
         }
     });
 
-    println!("StarPanels Host {}", env!("CARGO_PKG_VERSION"));
-    println!(
-        "  Modalità:       {}",
-        if args.demo {
-            "DEMO (nave dimostrativa)"
-        } else {
-            "LIVE (Star Citizen)"
+    if starpanels_host::i18n::italian() {
+        println!("StarPanels Host {}", env!("CARGO_PKG_VERSION"));
+        println!(
+            "  Modalità:       {}",
+            if args.demo { "DEMO (nave dimostrativa)" } else { "LIVE (Star Citizen)" }
+        );
+        println!("  Pannello admin: http://127.0.0.1:{}", args.admin_port);
+        println!("  Tablet WSS:     wss://{}:{} (certificato autocertificato con pinning)", advertise_host, args.port);
+        println!("  Gioco (gRPC):   {}", args.game_addr);
+        println!("  Dati:           {}", data_dir.display());
+        if !addresses.is_empty() {
+            println!("  IP LAN:         {}", addresses.join(", "));
         }
-    );
-    println!("  Pannello admin: http://127.0.0.1:{}", args.admin_port);
-    println!(
-        "  Tablet WSS:     wss://{}:{} (certificato autofirmato con pinning)",
-        advertise_host, args.port
-    );
-    println!("  Gioco (gRPC):   {}", args.game_addr);
-    println!("  Dati:           {}", data_dir.display());
-    if !addresses.is_empty() {
-        println!("  IP LAN:         {}", addresses.join(", "));
+        if args.advertise_host.is_none() && advertise_host == "127.0.0.1" && !args.demo {
+            println!("  Nota: nessun IP LAN privato trovato; usa --advertise-host <ip> per il QR.");
+        }
+        println!("Apri il pannello admin nel browser per QR, passphrase e dispositivi. Ctrl+C per uscire.");
+    } else {
+        println!("StarPanels Host {}", env!("CARGO_PKG_VERSION"));
+        println!(
+            "  Mode:           {}",
+            if args.demo { "DEMO (demo ship)" } else { "LIVE (Star Citizen)" }
+        );
+        println!("  Admin panel:    http://127.0.0.1:{}", args.admin_port);
+        println!("  Tablet WSS:     wss://{}:{} (self-signed certificate with pinning)", advertise_host, args.port);
+        println!("  Game (gRPC):    {}", args.game_addr);
+        println!("  Data:           {}", data_dir.display());
+        if !addresses.is_empty() {
+            println!("  LAN IPs:        {}", addresses.join(", "));
+        }
+        if args.advertise_host.is_none() && advertise_host == "127.0.0.1" && !args.demo {
+            println!("  Note: no private LAN IP found; use --advertise-host <ip> for the QR code.");
+        }
+        println!("Open the admin panel in a browser for QR, passphrase and devices. Ctrl+C to exit.");
     }
-    if args.advertise_host.is_none() && advertise_host == "127.0.0.1" && !args.demo {
-        println!("  Nota: nessun IP LAN privato trovato; usa --advertise-host <ip> per il QR.");
-    }
-    println!("Apri il pannello admin nel browser per QR, passphrase e dispositivi. Ctrl+C per uscire.");
+    let _ = t; // keep the import explicit for readers: all runtime text goes through i18n.
 
     engine::run_engine(shared, events_rx, args.demo, args.game_addr).await
 }

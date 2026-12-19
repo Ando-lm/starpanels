@@ -1,5 +1,6 @@
 package gg.starpanels.app.ui.components
 
+import gg.starpanels.app.ui.t
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -527,7 +528,7 @@ fun StepperBox(
 fun EmptyTelemetryPanel(title: String, detail: String, modifier: Modifier = Modifier) {
     Panel(modifier = modifier.fillMaxSize(), padding = PaddingValues(28.dp)) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Kicker("TELEMETRIA NON DISPONIBILE", color = Av.Dim)
+            Kicker(t("TELEMETRY UNAVAILABLE"), color = Av.Dim)
             Spacer(Modifier.height(10.dp))
             Text(title, style = AvType.cardTitle.copy(fontSize = 28.sp, letterSpacing = 1.8.sp), textAlign = TextAlign.Center)
             Spacer(Modifier.height(8.dp))

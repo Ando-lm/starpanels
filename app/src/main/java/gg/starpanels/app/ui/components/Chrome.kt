@@ -1,5 +1,6 @@
 package gg.starpanels.app.ui.components
 
+import gg.starpanels.app.ui.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,11 +64,11 @@ import gg.starpanels.app.ui.theme.MonoFamily
 import gg.starpanels.app.ui.timeHm
 
 enum class MainTab(val label: String, val icon: ImageVector) {
-    FLIGHT("Volo", Icons.Outlined.Explore),
-    SYSTEMS("Sistemi", Icons.Outlined.Layers),
-    WEAPONS("Armi", Icons.Outlined.GpsFixed),
+    FLIGHT(t("Flight"), Icons.Outlined.Explore),
+    SYSTEMS(t("Systems"), Icons.Outlined.Layers),
+    WEAPONS(t("Weapons"), Icons.Outlined.GpsFixed),
     QUANTUM("Quantum", Icons.Outlined.Public),
-    UTILITY("Utilità", Icons.Outlined.GridView),
+    UTILITY(t("Utility"), Icons.Outlined.GridView),
     LOG("Log", Icons.Outlined.Notifications),
 }
 
@@ -76,14 +77,14 @@ data class TopStatus(val label: String, val tone: AvTone)
 fun topStatus(state: UiState): TopStatus {
     val snap = state.snapshot
     return when {
-        state.offline && state.connected -> TopStatus("LINK PERSO", AvTone.CRIT)
-        state.offline && snap == null -> TopStatus("CONNESSIONE…", AvTone.WARN)
-        state.offline -> TopStatus("LINK PERSO", AvTone.CRIT)
-        snap == null -> TopStatus("CONNESSIONE…", AvTone.WARN)
+        state.offline && state.connected -> TopStatus(t("LINK LOST"), AvTone.CRIT)
+        state.offline && snap == null -> TopStatus(t("CONNECTING…"), AvTone.WARN)
+        state.offline -> TopStatus(t("LINK LOST"), AvTone.CRIT)
+        snap == null -> TopStatus(t("CONNECTING…"), AvTone.WARN)
         snap.link.demo -> TopStatus("DEMO · 10 Hz", AvTone.OK)
-        snap.link.stale && !snap.link.gameConnected -> TopStatus("NON COLLEGATO", AvTone.WARN)
-        snap.link.stale -> TopStatus("IN ATTESA", AvTone.WARN)
-        else -> TopStatus("LIVE · ${snap.link.frameAgeMs.coerceAtLeast(1)} ms", AvTone.OK)
+        snap.link.stale && !snap.link.gameConnected -> TopStatus(t("NOT CONNECTED"), AvTone.WARN)
+        snap.link.stale -> TopStatus(t("WAITING"), AvTone.WARN)
+        else -> TopStatus(t("LIVE · %d ms", snap.link.frameAgeMs.coerceAtLeast(1)), AvTone.OK)
     }
 }
 
@@ -150,7 +151,7 @@ fun TopBar(
             }
             Box(Modifier.width(1.dp).height(20.dp).background(Av.Line))
             Text(
-                snap?.ship?.name ?: "NESSUN COLLEGAMENTO",
+                snap?.ship?.name ?: t("NO CONNECTION"),
                 style = AvType.cardTitle.copy(fontSize = 17.5.sp, letterSpacing = 1.1.sp, color = if (state.offline) Av.Muted else Av.Text),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -161,7 +162,7 @@ fun TopBar(
                 Chip(masterModeLabel(mode), tone = AvTone.OK, dot = true)
             }
             Chip(contextLabel(snap), tone = AvTone.NEUTRAL)
-            if (state.readOnly) Chip("Solo lettura", tone = AvTone.WARN)
+            if (state.readOnly) Chip(t("Read only"), tone = AvTone.WARN)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -171,18 +172,18 @@ fun TopBar(
             Spacer(Modifier.width(2.dp))
             IconBadge(
                 icon = Icons.Outlined.Notifications,
-                contentDescription = "Centro allarmi",
+                contentDescription = t("Alarm centre"),
                 onClick = onBell,
                 badge = activeCount,
             )
             IconBadge(
                 icon = if (muted) Icons.Outlined.VolumeOff else Icons.Outlined.VolumeUp,
-                contentDescription = if (muted) "Riattiva audio allarmi" else "Silenzia audio allarmi",
+                contentDescription = if (muted) t("Re-enable alarm audio") else t("Mute alarm audio"),
                 onClick = onToggleMute,
                 tint = if (muted) Av.Warn else Av.Text2,
                 highlighted = muted,
             )
-            IconBadge(icon = Icons.Outlined.Tune, contentDescription = "Impostazioni", onClick = onSettings)
+            IconBadge(icon = Icons.Outlined.Tune, contentDescription = t("Settings"), onClick = onSettings)
         }
     }
 }
@@ -328,7 +329,7 @@ fun NavRail(
             Text("10 Hz", style = AvType.mono.copy(fontSize = 7.5.sp, color = Av.Muted, lineHeight = 9.sp, fontWeight = FontWeight.Medium))
             Text("stream", style = AvType.mono.copy(fontSize = 6.8.sp, color = Av.Dim, lineHeight = 8.sp))
             Spacer(Modifier.height(3.dp))
-            Text("età dati", style = AvType.mono.copy(fontSize = 6.8.sp, color = Av.Dim, lineHeight = 8.sp))
+            Text(t("data age"), style = AvType.mono.copy(fontSize = 6.8.sp, color = Av.Dim, lineHeight = 8.sp))
             Text(
                 frameAgeMs?.let { "${it.coerceAtLeast(1)} ms" } ?: "—",
                 style = AvType.mono.copy(fontSize = 7.5.sp, color = Av.Muted, lineHeight = 9.sp, fontWeight = FontWeight.Medium),
@@ -352,16 +353,16 @@ fun AlertBanners(
     Column(modifier.fillMaxWidth()) {
         if (state.offline) {
             LocalBanner(
-                title = if (!state.connected && snap == null) "CONNESSIONE ALL'HOST…" else "COLLEGAMENTO AL PC INTERROTTO",
-                detail = if (!state.connected && snap == null) "In attesa di collegarsi all'Host" else "Dati non aggiornati · riconnessione in corso",
+                title = if (!state.connected && snap == null) t("CONNECTING TO HOST…") else t("PC CONNECTION LOST"),
+                detail = if (!state.connected && snap == null) t("Waiting to connect to the Host") else t("Data not updated · reconnecting"),
                 tone = AvTone.WARN,
             )
             return@Column
         }
         if (snap == null) {
             LocalBanner(
-                title = "CONNESSIONE ALL'HOST…",
-                detail = "In attesa dei primi dati dall'Host",
+                title = t("CONNECTING TO HOST…"),
+                detail = t("Waiting for the first data from the Host"),
                 tone = AvTone.WARN,
             )
             return@Column
@@ -457,7 +458,7 @@ private fun AlertBannerRow(
             if (extraCount > 0) {
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "+$extraCount nel registro",
+                    t("+%d in the log", extraCount),
                     style = AvType.mono.copy(fontSize = 8.5.sp, color = Av.Muted),
                     maxLines = 1,
                 )
@@ -468,13 +469,13 @@ private fun AlertBannerRow(
             if (alert.status == "active") {
                 AvButton("ACK", onClick = onAck, tone = BtnTone.GHOST, compact = true, height = 29.dp)
             } else {
-                Chip("Riconosciuto", tone = AvTone.NEUTRAL, dot = true)
+                Chip(t("Acknowledged"), tone = AvTone.NEUTRAL, dot = true)
             }
             if (alert.ruleId == "shield.disabled") {
                 val action = "v_power_set_shields_on"
                 val pending = ctx.pending(action)
                 AvButton(
-                    text = if (pending) "Invio…" else "Riarma scudi",
+                    text = if (pending) t("Sending…") else t("Re-arm shields"),
                     onClick = { onCommand(action, null) },
                     tone = BtnTone.CRIT,
                     compact = true,
@@ -500,16 +501,16 @@ fun SettingsDialog(
     Dialog(onDismissRequest = onDismiss) {
         Panel(modifier = Modifier.width(450.dp), padding = PaddingValues(18.dp)) {
             Column(Modifier.fillMaxWidth()) {
-                Eyebrow("Impostazioni")
+                Eyebrow(t("Settings"))
                 Spacer(Modifier.height(5.dp))
                 Text("StarPanels", style = AvType.cardTitle.copy(fontSize = 28.sp, letterSpacing = 1.8.sp))
                 Spacer(Modifier.height(10.dp))
                 Hairline()
                 Spacer(Modifier.height(10.dp))
                 InfoRow("Host", state.hostName ?: state.server?.hostName ?: "—")
-                InfoRow("Indirizzo", state.server?.let { "${it.host}:${it.port}" } ?: "—")
-                InfoRow("Modalità", if (state.demo) "Demo (dati simulati)" else "Live (Star Citizen)")
-                InfoRow("Permessi", if (state.readOnly) "Solo lettura" else "Lettura e comandi allowlisted")
+                InfoRow(t("Address"), state.server?.let { "${it.host}:${it.port}" } ?: "—")
+                InfoRow(t("Mode"), if (state.demo) t("Demo (simulated data)") else "Live (Star Citizen)")
+                InfoRow(t("Permissions"), if (state.readOnly) t("Read only") else t("Read and allowlisted commands"))
                 Spacer(Modifier.height(10.dp))
                 Row(
                     Modifier.fillMaxWidth(),
@@ -517,10 +518,10 @@ fun SettingsDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("Audio allarmi", style = AvType.rowTitle.copy(fontSize = 19.sp))
+                        Text(t("Alarm audio"), style = AvType.rowTitle.copy(fontSize = 19.sp))
                         Spacer(Modifier.height(3.dp))
                         Text(
-                            "Suono, vibrazione e voce. Gli allarmi restano sempre visibili a schermo.",
+                            t("Sound, vibration and voice. Alarms always stay visible on screen."),
                             style = AvType.body.copy(fontSize = 10.sp),
                         )
                     }
@@ -532,24 +533,24 @@ fun SettingsDialog(
                 Spacer(Modifier.height(12.dp))
                 if (confirmUnpair) {
                     Text(
-                        "Il tablet dimenticherà l'abbinamento e l'Host dovrà essere riassociato con un nuovo QR. Continuare?",
+                        t("The tablet will forget the pairing and the Host will need a new QR code. Continue?"),
                         style = AvType.body.copy(color = Av.Warn, fontSize = 11.sp),
                     )
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AvButton("Annulla", onClick = { confirmUnpair = false }, modifier = Modifier.weight(1f), tone = BtnTone.GHOST)
-                        AvButton("Disconnetti", onClick = { onUnpair(); onDismiss() }, modifier = Modifier.weight(1f), tone = BtnTone.CRIT)
+                        AvButton(t("Cancel"), onClick = { confirmUnpair = false }, modifier = Modifier.weight(1f), tone = BtnTone.GHOST)
+                        AvButton(t("Disconnect"), onClick = { onUnpair(); onDismiss() }, modifier = Modifier.weight(1f), tone = BtnTone.CRIT)
                     }
                 } else {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AvButton(
-                            "Disconnetti tablet",
+                            t("Disconnect tablet"),
                             onClick = { confirmUnpair = true },
                             modifier = Modifier.weight(1f),
                             tone = BtnTone.CRIT_OUTLINE,
                             leading = Icons.Outlined.Lock,
                         )
-                        AvButton("Chiudi", onClick = onDismiss, modifier = Modifier.weight(1f), tone = BtnTone.PRIMARY)
+                        AvButton(t("Close"), onClick = onDismiss, modifier = Modifier.weight(1f), tone = BtnTone.PRIMARY)
                     }
                 }
             }

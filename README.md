@@ -1,105 +1,116 @@
 # StarPanels
 
-Console di volo per **Star Citizen** su tablet Android, con un Host locale che gira sullo stesso PC del gioco, su **Windows** o **Linux** (incluse installazioni del gioco via Wine/Proton).
+**English** | [Italiano](README.it.md)
 
-> **Progetto indipendente e non ufficiale.** Non è approvato, sponsorizzato o supportato da Roberts Space Industries né da Cloud Imperium Games. “Star Citizen” e i marchi correlati appartengono ai rispettivi titolari. StarPanels usa nome, grafica e icone propri e non include asset di CIG o di GameGlass.
+An Android flight console for **Star Citizen**, backed by a local Host that runs on the same PC as the game, on **Windows** or **Linux** (including Star Citizen under Wine/Proton).
 
-![Volo](docs/mockups/01-volo.png)
+> **Unofficial and independent project.** Not approved, sponsored or supported by Roberts Space Industries or Cloud Imperium Games. “Star Citizen” and related marks belong to their respective owners. StarPanels uses its own name, artwork and icons and contains no CIG or GameGlass assets.
 
-| Armi | Centro allarmi |
+![Flight](docs/mockups/01-volo.png)
+
+| Weapons | Alarm centre |
 |---|---|
-| ![Armi](docs/mockups/02-armi.png) | ![Centro allarmi](docs/mockups/03-allarmi.png) |
+| ![Weapons](docs/mockups/02-armi.png) | ![Alarm centre](docs/mockups/03-allarmi.png) |
 
-## Download e installazione
+## Download and installation
 
-Ultima release pubblica: **[github.com/Ando-lm/starpanels/releases/latest](https://github.com/Ando-lm/starpanels/releases/latest)**
+Latest public release: **[github.com/Ando-lm/starpanels/releases/latest](https://github.com/Ando-lm/starpanels/releases/latest)**
 
-| Piattaforma | File | Note |
+| Platform | File | Notes |
 |---|---|---|
-| Windows 10/11 x64 | `starpanels-host-windows-x64.exe` | Host per Star Citizen nativo |
-| Linux x64 | `starpanels-host-linux-x64` | Host nativo, anche con gioco in Wine/Proton |
-| Android 10+ | `StarPanels-android-0.1.0-debug.apk` | Prima alpha, firmata con chiave di debug |
+| Windows 10/11 x64 | `starpanels-host-windows-x64.exe` | Host for native Star Citizen |
+| Linux x64 | `starpanels-host-linux-x64` | Native Host, also with the game under Wine/Proton |
+| Android 10+ | `StarPanels-android-0.1.1-debug.apk` | First alpha, signed with the Android debug key |
 
-La guida passo passo (telemetria, firewall, abbinamento, primo utilizzo, aggiornamenti) è in **[INSTALL.md](INSTALL.md)**. Le sezioni successive spiegano configurazione, architettura e sviluppo.
+Step-by-step instructions (telemetry, firewall, pairing, first run, updates) are in **[INSTALL.md](INSTALL.md)**. The sections below cover features, architecture and development.
 
-## Cosa fa
+## Language
 
-- **Telemetria live** dal servizio locale di Star Citizen: velocità, altitudine, prua, carburante H2 e quantico, boost, scudi e settori, scafo, alimentazione, IFCS, quantum drive, armi e contromisure, annunciatori, posizione, contratto, diagnostica.
-- **Allarmi con stato**: carburante H2/QT, scudi disabilitati, scudi sotto soglia, scafo, missile/impatto/prossimità, boost esaurito, propulsione offline, ossigeno/salute del pilota, armi non pronte e contromisure esaurite in combattimento. Ogni allarme ha debounce, isteresi, riconoscimento, silenziamento, promemoria e canali locali (suono, vibrazione, TTS).
-- **Comandi allowlisted** con conferma dello stato: **Flight Ready** e **Accendi/Spegni nave** (in Volo e Sistemi), alimentazione scudi/armi/motori, IFCS, master mode, carrello, luci, porte, quantum, configurazione mirino, radar/ATC/hail e comandi di emergenza con pressione prolungata di 1,5 s.
-- **Solo rete locale**: nessun account, nessun cloud, nessuna telemetria fuori dalla LAN. La passphrase del gioco resta nella memoria dell'Host e non viene mai salvata su disco, scritta nei log o inviata al tablet.
-- **Stessa app Android** per Host Windows e Linux: cambia solo il pacchetto dell'Host.
+- **Source, documentation and repository default: English.**
+- **Android app:** English by default; it automatically switches to Italian when the device operating system is Italian. It also honours Android 13+ per-app language preferences.
+- **Host and admin dashboard:** English by default; they switch to Italian when the PC operating system is Italian. The admin page served by the Host matches the Host language.
+- **Host-generated text** (alarm titles/details, rule titles/descriptions, system messages) follows the Host OS language. If a tablet is forced to a different language than the Host, those host-origin strings stay in the Host language; the rest of the app follows the tablet.
 
-### Cosa l'API non permette (e che StarPanels non finge di fare)
+## What it does
 
-Il servizio telemetry di Star Citizen è un gRPC locale con circa 150 campi e un elenco di azioni allowlisted. Non espone:
+- **Live telemetry** from Star Citizen's local service: speed, altitude, heading, hydrogen and quantum fuel, boost, shields and faces, hull, power groups, IFCS, quantum drive, weapons and countermeasures, annunciators, location, diagnostics.
+- **Stateful alarms**: H2/QT fuel, shields disabled, shields below threshold, hull, incoming missile/hit/proximity, boost depleted, propulsion offline, pilot oxygen/health, weapons not ready and countermeasures depleted in combat. Every alarm has debounce, hysteresis, acknowledgement, snooze, reminders and local channels (sound, vibration, TTS).
+- **Allowlisted commands** with telemetry confirmation: **Flight Ready**, **Power on/off ship**, shield/weapon/engine power, IFCS, master mode, landing gear, lights, doors, quantum, sight/fire settings, radar/ATC/hail and emergency commands with a 1.5 s press-and-hold.
+- **Local network only**: no account, no cloud, no telemetry leaving the LAN. The game passphrase lives only in Host memory and is never written to disk, logs or sent to the tablet.
+- **Single Android app** for both Windows and Linux Hosts: only the Host package differs.
 
-- radar, contatti, bersagli o coordinate;
-- fuoco delle armi, lancio di decoy/noise, cambio del gruppo armi;
-- distribuzione di energia a triangolo o power pips (solo booleani on/off dei gruppi);
-- assi analogici, throttle, keybind, mouse o testo;
-- munizioni, mining/salvage in tempo reale, pianificazione rotta;
-- azioni automatiche: la licenza consente solo comandi avviati deliberatamente dal giocatore.
+### What the game API does not allow (and StarPanels does not fake)
 
-Per questo la pagina Armi mostra stato e configurazione ma **non** ha pulsanti Fuoco/Decoy, e la pagina Quantum non promette una pianificazione di rotta. Vedi [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) per i dettagli.
+Star Citizen's telemetry service is a local gRPC endpoint with roughly 150 fields and an allowlist of actions. It does not expose:
 
-## Architettura
+- radar, contacts, targets or coordinates;
+- weapon firing, decoy/noise deployment or weapon-group switching;
+- power-triangle distribution or power pips (only on/off booleans for system groups);
+- analog axes, throttle, keybinds, mouse or text input;
+- ammunition counts, live mining/salvage data or route planning;
+- automatic actions: the licence only allows commands deliberately started by the player.
+
+That is why the Weapons page shows state and configuration but has **no** Fire/Decoy buttons, and the Quantum page never promises route planning. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
+
+## Architecture
 
 ```text
 [Star Citizen — PC]
-   gRPC locale 127.0.0.1:2942 · frame ~20 Hz · allowlist azioni
+   local gRPC 127.0.0.1:2942 · ~20 Hz frames · action allowlist
             │
-[StarPanels Host — Rust, Windows o Linux]
-   crate SDK CIG pinnati (sc-5.0.4) · passphrase solo in memoria
-   normalizzazione (null ≠ 0) · Alert Engine · Action Engine
-   pairing QR · TLS autocertificato + pinning · WSS in LAN
-            │ Wi-Fi locale · snapshot 10 Hz + eventi alert + heartbeat
+[StarPanels Host — Rust, Windows or Linux]
+   pinned CIG SDK crates (sc-5.0.4) · passphrase in memory only
+   normalisation (null ≠ 0) · Alert Engine · Action Engine
+   QR pairing · self-signed TLS + pinning · LAN WSS
+            │ local Wi-Fi · 10 Hz snapshots + alert events + heartbeat
             ▼
-[Tablet Android — Kotlin + Jetpack Compose]
-   UI · suoni/vibrazione/TTS · foreground service · ack/snooze/comandi espliciti
+[Android tablet — Kotlin + Jetpack Compose]
+   UI · sound/vibration/TTS · foreground service · ack/snooze/explicit commands
 ```
 
-- L'**Host** è l'unico processo che parla con il gioco. Su Linux gira nativamente e raggiunge il gioco in Wine/Proton tramite il loopback condiviso; su Windows gira accanto al gioco nativo.
-- Il **tablet** non conosce la passphrase e non apre la porta del gioco: si collega all'Host via WSS con certificato autocertificato e impronta SHA-256 fissata dal QR.
-- **Modalità demo** integrata: l'Host genera una nave dimostrativa con valori inventati, così app, allarmi, comandi e pairing si possono provare senza avviare Star Citizen.
+- The **Host** is the only process talking to the game. On Linux it runs natively and reaches Star Citizen under Wine/Proton through the shared loopback interface; on Windows it runs next to the native game.
+- The **tablet** never knows the passphrase and never opens the game port: it connects to the Host over WSS with a self-signed certificate whose SHA-256 fingerprint is pinned from the QR code.
+- **Built-in demo mode**: the Host generates an invented demo ship, so the app, alarms, commands and pairing can be tried without launching Star Citizen.
 
-## Struttura del repository
+## Repository layout
 
 ```text
-host/                  Host Rust (binario + libreria + test + pannello admin incorporato)
-  src/                 model, protocol, alert_engine, rules, demo, game, normalize, engine, server, tls, config
-  admin/index.html     pannello admin locale (servito solo su 127.0.0.1)
-app/                   progetto Android (Kotlin + Compose, modulo unico)
+host/                  Rust Host (binary + library + tests + embedded admin page)
+  src/                 model, protocol, alert_engine, rules, demo, game, normalize, i18n, engine, server, tls, config
+  admin/index.html     Italian admin page (served on 127.0.0.1 only)
+  admin/index.en.html  English admin page (default)
+app/                   Android project (Kotlin + Compose, single module)
   src/main/java/gg/starpanels/app/
-    data/              modelli wire, repository WSS, pairing, TLS pinning
-    alerts/            notifiche locali (tono, vibrazione, TTS)
-    service/           foreground service di monitoraggio
-    ui/                tema, componenti, schermate
-docs/                  architettura, allarmi, mockup, licenze font
+    data/              wire models, WSS repository, pairing, TLS pinning
+    alerts/            local notifications (tone, vibration, TTS)
+    service/           monitoring foreground service
+    ui/                theme, components, screens, runtime localisation (t / ItStrings)
+docs/                  bilingual architecture/alerts docs, mockups, font licences
+.github/workflows/     CI: Host tests and release builds for Linux and Windows
 LICENSE                Star Citizen Developer Terms and Licence
-NOTICE.md              marchi, terze parti, nota di indipendenza
+NOTICE.md              trademarks, third parties, independence notice
 ```
 
-## Requisiti
+## Requirements
 
-- **Gioco:** Star Citizen Alpha 5.0.x con il servizio telemetry (schema `sc.game.telemetry.v1`). L'SDK CIG nei crate è pinnato al tag `sc-5.0.4`; quando il gioco cambia patch, aggiorna il tag in `host/Cargo.toml`.
-- **Host:** Rust stable recente (l'SDK CIG richiede Rust 1.88+), `protoc` nel `PATH`. Su Windows servono la toolchain MSVC e i Build Tools; su Linux `build-essential`, `pkg-config` e `protobuf-compiler` sono di norma sufficienti.
-- **Tablet:** Android 10 o successivo (minSdk 29), consigliato un tablet 16:10 in orizzontale. L'app è bloccata in landscape.
-- **Rete:** PC e tablet sulla stessa Wi-Fi/LAN, senza isolamento client. La porta WSS dell'Host (default `4747/tcp`) deve essere raggiungibile dal tablet.
-- **Solo per compilare l'app:** JDK 17, Android SDK con piattaforma 35 e build-tools; Gradle 8.9 viene scaricato dal wrapper.
+- **Game:** Star Citizen Alpha 5.0.x with the telemetry service (`sc.game.telemetry.v1`). The CIG SDK dependency is pinned to tag `sc-5.0.4`; update it in `host/Cargo.toml` when the game patch changes.
+- **Host:** recent stable Rust (CIG SDK requires Rust 1.88+), `protoc` in `PATH`. Windows needs the MSVC toolchain and Build Tools; Linux normally needs `build-essential`, `pkg-config` and `protobuf-compiler`.
+- **Tablet:** Android 10 or later (minSdk 29), preferably a 16:10 tablet in landscape. The app is locked to landscape.
+- **Network:** PC and tablet on the same Wi-Fi/LAN without client isolation. The Host WSS port (default `4747/tcp`) must be reachable from the tablet.
+- **App build only:** JDK 17, Android SDK platform 35 and build-tools; Gradle 8.9 is fetched by the wrapper.
 
-## Avvio rapido — Linux (nativo, gioco anche in Wine/Proton)
+## Quick start — Linux (native Host, game under Wine/Proton)
 
-### 1. Abilita la telemetria in Star Citizen
+### 1. Enable telemetry in Star Citizen
 
-In gioco: **Options → Comms, FOIP, VR & Head Tracking**, in fondo:
+In game: **Options → Comms, FOIP, VR & Head Tracking**, at the bottom:
 
 - **Game Telemetry** → `Yes`
-- **Game Telemetry Actions** → `Yes` (necessario per i pulsanti; per i soli allarmi basta la prima voce)
-- **Game Telemetry Debug Info** → `Yes` (opzionale: fps, ping e statistiche server)
-- **Game Telemetry Passphrase** → copia la passphrase
+- **Game Telemetry Actions** → `Yes` (needed for buttons; read-only alarms only need the first option)
+- **Game Telemetry Debug Info** → `Yes` (optional: FPS, ping and server statistics)
+- **Game Telemetry Passphrase** → copy the passphrase
 
-In alternativa, nel file `user.cfg` della cartella del canale (es. `…/StarCitizen/LIVE/user.cfg`, anche nel prefix Wine) aggiungi e riavvia il client:
+Alternatively, add these lines to `user.cfg` in the channel folder (for example `…/StarCitizen/LIVE/user.cfg`, including inside a Wine prefix) and restart the game client:
 
 ```text
 server.game.telemetry.enabled = 1
@@ -107,65 +118,61 @@ server.game.telemetry.trigger.actions.enabled = 1
 server.game.telemetry.debug.displayinfo = 1
 ```
 
-Non impostare `grpc.client.server.external`: il servizio deve restare in ascolto solo su `127.0.0.1:2942`. Non condividere la passphrase in chat, screenshot o repository.
+Do not set `grpc.client.server.external`: the service must listen on `127.0.0.1:2942` only. Never share the passphrase in chat, screenshots or repositories.
 
-### 2. Avvia l'Host
+### 2. Start the Host
 
 ```bash
 cd host
 cargo run --release
 ```
 
-Apri il pannello admin su **http://127.0.0.1:4780**, incolla la passphrase nella sezione **Gioco** e premi **Connetti al gioco**. Quando lo stato diventa **Collegata · dati in arrivo** l'Host sta ricevendo i frame.
+Open the admin panel at **http://127.0.0.1:4780**, paste the passphrase under **Game** and press **Connect to game**. When the status becomes **Connected · data streaming**, the Host is receiving frames.
 
-Opzioni principali:
+Main options:
 
 ```text
---demo                       nave dimostrativa, nessun gioco/passphrase richiesti
---advertise-host <IP>        IP del PC inserito nel QR (default: primo IP LAN privato rilevato)
---port <PORTA>               porta WSS per il tablet (default 4747)
---admin-port <PORTA>         porta del pannello admin locale (default 4780, solo 127.0.0.1)
---game-addr <HOST:PORTA>     endpoint gRPC del gioco (default 127.0.0.1:2942)
---data-dir <CARTELLA>        configurazione, certificato TLS, token hash (default: cartella dati utente/starpanels)
---read-only                  blocca tutti i comandi del tablet (modalità solo lettura)
+--demo                       demo ship, no game or passphrase required
+--advertise-host <IP>        PC address placed in the QR code (default: first private LAN IPv4)
+--port <PORT>                tablet WSS port (default 4747)
+--admin-port <PORT>          local admin port (default 4780, 127.0.0.1 only)
+--game-addr <HOST:PORT>      game gRPC endpoint (default 127.0.0.1:2942)
+--data-dir <DIR>             configuration, TLS certificate, token hashes (default: user data dir/starpanels)
+--read-only                  reject every tablet command (monitoring only)
 ```
 
-La passphrase vive solo nella memoria del processo: non viene scritta in `config.json`, nei log o nel pannello. Riavviando l'Host andrà inserita di nuovo. Se il gioco rigenera la passphrase, gli stream cadono e l'Host torna a chiedere quella nuova.
+The passphrase lives only in process memory: it is not written to config, logs or the admin page. It must be entered again after a Host restart. If the game regenerates it, open streams close and the Host asks for the new one.
 
-### 3. Compila e installa l'app Android
+### 3. Build and install the Android app
 
 ```bash
 cd app
-# Assicurati che JAVA_HOME punti a un JDK 17 e che l'SDK Android sia configurato:
-#   export ANDROID_HOME="$HOME/Android/Sdk"   oppure crea app/local.properties con sdk.dir=…
+# Make sure JAVA_HOME points to JDK 17 and the Android SDK is configured:
+#   export ANDROID_HOME="$HOME/Android/Sdk"   or create app/local.properties with sdk.dir=…
 export JAVA_HOME=/usr/lib/jvm/java-17-openjdk
 ./gradlew assembleDebug
 adb install -r build/outputs/apk/debug/StarPanels-debug.apk
 ```
 
-Apri **StarPanels** sul tablet. La schermata di abbinamento permette di:
+Open **StarPanels** on the tablet. The pairing screen lets you:
 
-1. toccare **Scansiona il QR dell'Host** e inquadrare il QR mostrato nel pannello admin; oppure
-2. incollare il link `starpanels://pair?…` dal pannello admin.
+1. tap **Scan the Host QR code** and frame the QR code shown in the admin panel; or
+2. paste the `starpanels://pair?…` link from the admin panel.
 
-Al primo avvio Android chiede il permesso notifiche (serve per la notifica persistente del monitoraggio e per gli allarmi in background). Dopo l'abbinamento, il tablet salva solo host, porta, impronta TLS, token del dispositivo e nome dell'Host nelle preferenze private dell'app; il token è revocabile dal pannello admin.
+On first launch Android asks for notification permission (needed for the persistent monitoring notification and background alarms). After pairing, the tablet only stores host, port, TLS fingerprint, device token and host name in the app's private preferences; the token can be revoked from the admin panel.
 
-Se il tablet non si collega:
+If the tablet does not connect: check that the QR link contains the correct LAN IP (restart with `--advertise-host 192.168.x.x`), allow inbound TCP 4747 on the private network (ufw/firewalld on Linux, Windows Defender Firewall on Windows), and make sure Wi-Fi client isolation is disabled.
 
-- verifica che l'IP nel QR sia quello LAN giusto: riavvia l'Host con `--advertise-host 192.168.x.x`;
-- apri la porta TCP 4747 in ingresso nella rete privata (ufw/firewalld su Linux, Windows Defender Firewall su Windows);
-- controlla che la Wi-Fi non abbia isolamento client e che il tablet non sia su una rete ospiti.
-
-### 4. Prova senza gioco (demo)
+### 4. Try without the game (demo)
 
 ```bash
 cd host
 cargo run --release -- --demo
 ```
 
-Genera una nave dimostrativa (Aurora MR) con strumenti, consumi lenti, allarmi e comandi simulati. È utile per esplorare la console, l'editor delle regole e il pairing.
+It generates a demo Aurora MR with instruments, slow fuel consumption, alarms and simulated commands. Useful to explore the console, rule editor and pairing.
 
-Per lo sviluppo via USB si può evitare la Wi-Fi:
+For USB development without Wi-Fi:
 
 ```bash
 ./target/release/starpanels-host --demo --advertise-host 127.0.0.1 --port 4747 &
@@ -174,10 +181,10 @@ INVITE=$(curl -s http://127.0.0.1:4780/api/status | python3 -c 'import sys,json;
 adb shell am start -a android.intent.action.VIEW -d "'$INVITE'"
 ```
 
-## Avvio rapido — Windows
+## Quick start — Windows
 
-1. Installa Rust (toolchain MSVC), `protoc` e i Visual Studio Build Tools; aggiungi `protoc` al `PATH`.
-2. Avvia Star Citizen e abilita la telemetria come sopra.
+1. Install Rust (MSVC toolchain), `protoc` and Visual Studio Build Tools; add `protoc` to `PATH`.
+2. Start Star Citizen and enable telemetry as above.
 3. In PowerShell:
 
 ```powershell
@@ -186,56 +193,56 @@ cargo build --release
 .\target\release\starpanels-host.exe
 ```
 
-4. Al primo avvio consenti a `starpanels-host.exe` di comunicare sulla rete **privata** nel prompt di Windows Defender Firewall.
-5. Apri `http://127.0.0.1:4780`, inserisci la passphrase e avvia l'app Android come sopra.
+4. On first launch allow `starpanels-host.exe` on **private networks** in the Windows Defender Firewall prompt.
+5. Open `http://127.0.0.1:4780`, enter the passphrase and start the Android app as above.
 
-Su Windows non serve WSL né Wine: l'Host è lo stesso codice Rust compilato per MSVC. L'unica app Android è la stessa. Il comportamento del servizio di gioco (loopback `127.0.0.1:2942`, stream ~20 Hz, allowlist) è identico.
+No WSL or Wine is needed on Windows: the Host is the same Rust code built for MSVC. The Android app is identical; game behaviour (loopback `127.0.0.1:2942`, ~20 Hz stream, allowlist) is the same.
 
-## Pannello admin (http://127.0.0.1:4780)
+## Admin dashboard (http://127.0.0.1:4780)
 
-- **Gioco:** stato della connessione, frame ricevuti, età dell'ultimo frame, azioni allowlisted, allarmi attivi, nave; modulo per inserire la passphrase (solo in modalità live).
-- **Dispositivi abbinati:** elenco dei tablet, stato collegato/non collegato, ultimo contatto, revoca immediata.
-- **Solo lettura:** il tablet continua a ricevere stato e allarmi ma ogni comando viene rifiutato con `READ_ONLY`. Il flag viene mostrato in tempo reale nell'app (chip “Solo lettura” nella barra superiore e controlli disabilitati).
-- **Abbina un tablet:** QR, link di abbinamento, codice, IP LAN rilevati, impronta TLS. Il pulsante **Nuovo codice di abbinamento** invalida il vecchio QR senza scollegare i tablet già associati.
-- Il pannello ascolta solo su `127.0.0.1`; non è raggiungibile dalla LAN.
+- **Game:** connection status, frames received, last frame age, allowlisted actions, active alarms, ship; passphrase form (live mode only). The page is English by default and Italian on an Italian Host OS.
+- **Paired devices:** tablet list, connected/disconnected state, last seen, immediate revoke.
+- **Read only:** the tablet keeps receiving state and alarms but every command is rejected with `READ_ONLY`; the app mirrors the flag live (top-bar chip and disabled controls).
+- **Pair a tablet:** QR, pairing link, code, detected LAN IPs, TLS fingerprint. **New pairing code** invalidates the old QR without disconnecting already paired tablets.
+- Binds to `127.0.0.1` only and is not reachable from the LAN.
 
-## Sicurezza e privacy
+## Security and privacy
 
-- **Passphrase del gioco:** usata solo in memoria dall'SDK CIG; mai salvata, loggata, mostrata dal pannello né trasmessa al tablet. Dopo un riavvio dell'Host va reinserita. Se viene rigenerata nel gioco, le sessioni esistenti cadono e l'Host la richiede di nuovo.
-- **Canale tablet–Host:** WSS con certificato autocertificato generato al primo avvio e fissato per impronta SHA-256 nel QR. In fase di abbinamento il codice presente nel QR viene scambiato con un token casuale a 256 bit; l'Host salva solo l'hash SHA-256 del token, il tablet lo conserva nelle preferenze private. Il pannello permette la revoca.
-- **Dati:** la telemetria resta su PC, loopback e rete locale. Non ci sono server, account, analytics o cloud. Il registro allarmi vive solo in memoria e si azzera al riavvio dell'Host.
-- **Gioco:** l'Host non modifica file di gioco. L'abilitazione della telemetria è fatta dal giocatore nelle opzioni o in `user.cfg`. Non vengono emulate keybind, mouse o macro.
-- **Tablet:** l'app tiene una notifica persistente di monitoraggio tramite foreground service di tipo `connectedDevice`; per un uso affidabile in background disattiva eventuali ottimizzazioni batteria aggressive del produttore.
+- **Game passphrase:** used only in memory by the CIG SDK; never stored, logged, shown by the admin page or sent to the tablet. It must be re-entered after a Host restart.
+- **Tablet–Host channel:** WSS with a self-signed certificate generated on first run and pinned by SHA-256 fingerprint in the QR code. During pairing, the QR code is exchanged for a random 256-bit device token; the Host stores only the SHA-256 hash, the tablet keeps the token in private preferences. Devices can be revoked.
+- **Data:** telemetry stays on the PC, loopback and local network. No servers, accounts, analytics or cloud. The alarm log lives in memory only and resets when the Host restarts.
+- **Game:** the Host does not modify game files. Telemetry is enabled by the player in the game options or `user.cfg`. No keybind, mouse or macro emulation.
+- **Tablet:** the app keeps a persistent monitoring notification via a `connectedDevice` foreground service; disable aggressive vendor battery optimisation for reliable background use.
 
-## Allarmi
+## Alarms
 
-Il pacchetto di default contiene 14 regole: H2, carburante QT, scudi disabilitati, scudi sotto soglia, scafo, missile in arrivo, impatto, prossimità, boost critico, propulsione offline, ossigeno e salute del pilota, armi non pronte e contromisure esaurite in combattimento. Le regole si modificano dalla schermata **Log** del tablet (soglie, isteresi, contesti, ritardo, promemoria, canali) e vengono persistite dall'Host.
+The default pack has 14 rules: H2, QT fuel, shields disabled, shields below threshold, hull, incoming missile, hit, proximity, boost depleted, propulsion offline, pilot oxygen and health, weapons not ready and countermeasures depleted in combat. Rules are edited on the tablet's **Log** screen (thresholds, hysteresis, contexts, delay, reminders, channels) and persisted by the Host.
 
-Ogni regola è una macchina a stati: **Inattiva → In attesa (debounce) → Attiva → Riconosciuta → promemoria → Risolta**. Riconoscere un allarme ferma l'audio ma il banner resta finché la condizione non rientra; un escalation di gravità riattiva l'allarme. I dati mancanti non vengono mai trattati come zero e, quando la telemetria è stantia, le regole sono sospese e compare un allarme di sistema. Nessuna regola invia comandi.
+Every rule is a state machine: **Inactive → Pending (debounce) → Active → Acknowledged → reminder → Resolved**. Acknowledging stops audio but keeps the banner until the condition clears; a severity escalation re-arms the alarm. Missing data is never treated as zero, and stale telemetry suspends rules and raises a system alarm. No rule ever sends a command.
 
-Dettagli, soglie di default e limiti: [docs/ALERTS.md](docs/ALERTS.md).
+Details, default thresholds and limits: [docs/ALERTS.md](docs/ALERTS.md).
 
-## Verifica e test
+## Verification and tests
 
 ```bash
-cd host && cargo test --lib        # 28 test: normalizzazione, allarmi, demo, protocollo, TLS, config, rate limit
-cd app  && ./gradlew assembleDebug # build APK
+cd host && cargo test --lib        # 28 tests: normalisation, alarms, demo, protocol, TLS, config, rate limit
+cd app  && ./gradlew assembleDebug # Android APK build
 ```
 
-- **Host:** test unitari su engine allarmi (debounce, isteresi, escalation, ack, snooze, promemoria, dati mancanti, contesti, stale, update regole), normalizzazione frame proto, demo, configurazione/pairing, TLS, protocollo.
-- **End-to-end verificato in demo:** Host demo → WSS/TLS con pinning → tablet Android 16 reale (HONOR HEY3-W00, 1600×2560) → pairing via link, riconnessione automatica dopo riavvio Host, comandi (`Riarma scudi`, toggle, quantum, regole), salvataggio regola riflesso in `config.json`, notifica foreground service.
-- **Percorso live:** verificato con Star Citizen in esecuzione sotto Wine — frame reali ricevuti su `127.0.0.1:2942`, allowlist di 191 azioni, nave `RSI Aurora Mk II` visualizzata sul tablet. In una sessione reale sono stati inoltre corretti il flag “Solo lettura” non sincronizzato nell'app e l'assenza dei comandi **Flight Ready** e **Accendi/Spegni nave**.
+- **Host:** unit tests cover the alarm engine (debounce, hysteresis, escalation, ack, snooze, reminders, missing data, contexts, stale telemetry, rule updates), proto frame normalisation, demo, configuration/pairing, TLS and protocol.
+- **End-to-end verified in demo:** demo Host → WSS/TLS with pinning → real Android 16 tablet (HONOR HEY3-W00, 1600×2560) → link pairing, automatic reconnect after Host restart, commands (re-arm shields, toggles, quantum, rules), rule save reflected in `config.json`, foreground service notification.
+- **Live path verified:** with Star Citizen running under Wine the Host received real frames on `127.0.0.1:2942` (allowlist of 191 actions, `RSI Aurora Mk II` shown on the tablet). Real-session fixes included live read-only flag synchronisation and adding **Flight Ready** and **Power on/off ship**.
+- **Localisation:** app checked in English (per-app `en-US`) and Italian (OS `it-IT`); the Host binary and admin dashboard were checked in both languages via `LANG=en_US.UTF-8` / `LANG=it_IT.UTF-8`.
 
-## Limiti noti e prossimi passi
+## Known limits and next steps
 
-- L'app è progettata per il landscape; il layout portrait non è ancora previsto.
-- L'Host è un daemon con pannello web locale: tray icon, avvio automatico come servizio di sistema e installer firmati non sono ancora inclusi.
-- La scansione QR usa ZXing embedded; il flusso di abbinamento è stato verificato con link/deep link, la scansione fotocamera va provata su hardware reale.
-- I testi dell'app sono in italiano.
-- Le soglie degli allarmi sono proposte iniziali da tarare in volo; gli annunciatori MISL/HIT/PROX vanno verificati con i valori reali della build di gioco.
-- Lo schema telemetry può cambiare a ogni patch: aggiorna i crate CIG in `host/Cargo.toml` e riesegui i test.
-- Funzioni future: profili per nave, tray/installer, export locale del registro, condivisione di pacchetti di regole, supporto portrait.
+- The app is designed for landscape; portrait layout is not implemented yet.
+- The Host is a console daemon with a local web dashboard: tray icon, system-service autostart and signed installers are not included yet. The Windows executable is unsigned (SmartScreen may warn).
+- QR scanning uses embedded ZXing; pairing was verified with link/deep link. Camera scanning should be tested on physical hardware.
+- Alarm thresholds are initial proposals to tune in flight; MISL/HIT/PROX annunciators should be validated against live builds and ships.
+- Telemetry schema may change with each game patch: update the CIG crates in `host/Cargo.toml` and re-run the tests.
+- Future work: per-ship profiles, tray/installers, optional local log export, shareable rule packs, portrait support, stable release signing.
 
-## Licenza e terze parti
+## Licence and third parties
 
-Il codice di questo repository è distribuito sotto **Star Citizen Developer Terms and Licence** (`LICENSE`): uso, adattamento e condivisione gratuiti per progetti Star Citizen non commerciali; niente prezzi, pubblicità, sponsorizzazioni o paywall. I crate CIG non sono vendorizzati ma scaricati via Cargo dal repository ufficiale `cig-oss/starcitizen-sdk` al tag `sc-5.0.4`. I font (Barlow Condensed, IBM Plex Sans, IBM Plex Mono) sono sotto SIL Open Font License 1.1 (`docs/licenses/`). Vedi [NOTICE.md](NOTICE.md).
+The code in this repository is distributed under the **Star Citizen Developer Terms and Licence** (`LICENSE`): free use, adaptation and sharing for non-commercial Star Citizen projects; no prices, advertising, sponsorship or paywalls. CIG crates are not vendored: Cargo downloads them from the official `cig-oss/starcitizen-sdk` repository at tag `sc-5.0.4`. Fonts (Barlow Condensed, IBM Plex Sans, IBM Plex Mono) are under the SIL Open Font License 1.1 (`docs/licenses/`). See [NOTICE.md](NOTICE.md).

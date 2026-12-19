@@ -247,7 +247,7 @@ impl AlertEngine {
         let alert = Alert {
             id: format!("{}-{}", SYSTEM_KEY, self.seq),
             rule_id: SYSTEM_KEY.to_owned(),
-            title: "Telemetria non aggiornata".to_owned(),
+            title: crate::i18n::t("Telemetry out of date", "Telemetria non aggiornata").to_owned(),
             detail: reason.to_owned(),
             severity: "warning".to_owned(),
             status: "active".to_owned(),
@@ -262,7 +262,7 @@ impl AlertEngine {
                 tts: false,
                 repeat_audio: false,
             },
-            tts_text: "Telemetria non aggiornata".to_owned(),
+            tts_text: crate::i18n::t("Telemetry out of date", "Telemetria non aggiornata").to_owned(),
             system: true,
         };
         self.active.insert(
@@ -289,8 +289,8 @@ impl AlertEngine {
         let info = Alert {
             id: format!("system.restored-{}", self.restored_seq),
             rule_id: "system.restored".to_owned(),
-            title: "Telemetria ristabilita".to_owned(),
-            detail: "Dati di nuovo aggiornati · allarmi riattivati".to_owned(),
+            title: crate::i18n::t("Telemetry restored", "Telemetria ristabilita").to_owned(),
+            detail: crate::i18n::t("Data updated again · alarms re-enabled", "Dati di nuovo aggiornati · allarmi riattivati").to_owned(),
             severity: "info".to_owned(),
             status: "resolved".to_owned(),
             created_at_ms: now_ms,
@@ -489,58 +489,58 @@ fn threshold_copy(id: &str, pct: i32, severity: &str, warning: f32, critical: f3
         "fuel.h2.low" => (
             format!("H2 {pct}%"),
             if is_crit {
-                format!("Carburante H2 critico · sotto il {c}%")
+                crate::lfmt!("Hydrogen fuel critical · below {}%", "Carburante H2 critico · sotto il {}%", c)
             } else {
-                format!("Carburante in esaurimento · soglia di attenzione {w}%")
+                crate::lfmt!("Hydrogen fuel low · warning threshold {}%", "Carburante in esaurimento · soglia di attenzione {}%", w)
             },
-            format!("Carburante H2 al {pct} percento"),
+            crate::lfmt!("Hydrogen fuel at {} percent", "Carburante H2 al {} percento", pct),
         ),
         "fuel.qt.low" => (
             format!("QT {pct}%"),
             if is_crit {
-                format!("Carburante quantico critico · sotto il {c}%")
+                crate::lfmt!("Quantum fuel critical · below {}%", "Carburante quantico critico · sotto il {}%", c)
             } else {
-                format!("Carburante quantico basso · soglia di attenzione {w}%")
+                crate::lfmt!("Quantum fuel low · warning threshold {}%", "Carburante quantico basso · soglia di attenzione {}%", w)
             },
-            format!("Carburante quantico al {pct} percento"),
+            crate::lfmt!("Quantum fuel at {} percent", "Carburante quantico al {} percento", pct),
         ),
         "shield.low" => (
-            format!("Scudi {pct}%"),
+            crate::lfmt!("Shields {}%", "Scudi {}%", pct),
             if is_crit {
-                format!("Scudi quasi azzerati · sotto il {c}%")
+                crate::lfmt!("Shields nearly depleted · below {}%", "Scudi quasi azzerati · sotto il {}%", c)
             } else {
-                format!("Scudi sotto la soglia di attenzione del {w}%")
+                crate::lfmt!("Shields below the {}% warning threshold", "Scudi sotto la soglia di attenzione del {}%", w)
             },
-            format!("Scudi al {pct} percento"),
+            crate::lfmt!("Shields at {} percent", "Scudi al {} percento", pct),
         ),
         "hull.low" => (
-            format!("Scafo {pct}%"),
+            crate::lfmt!("Hull {}%", "Scafo {}%", pct),
             if is_crit {
-                format!("Scafo critico · sotto il {c}%")
+                crate::lfmt!("Hull critical · below {}%", "Scafo critico · sotto il {}%", c)
             } else {
-                format!("Scafo sotto la soglia di attenzione del {w}%")
+                crate::lfmt!("Hull below the {}% warning threshold", "Scafo sotto la soglia di attenzione del {}%", w)
             },
-            format!("Scafo al {pct} percento"),
+            crate::lfmt!("Hull at {} percent", "Scafo al {} percento", pct),
         ),
         "pilot.oxygen.low" => (
-            format!("Ossigeno {pct}%"),
+            crate::lfmt!("Oxygen {}%", "Ossigeno {}%", pct),
             if is_crit {
-                format!("Ossigeno critico · sotto il {c}%")
+                crate::lfmt!("Oxygen critical · below {}%", "Ossigeno critico · sotto il {}%", c)
             } else {
-                format!("Ossigeno basso · soglia di attenzione {w}%")
+                crate::lfmt!("Oxygen low · warning threshold {}%", "Ossigeno basso · soglia di attenzione {}%", w)
             },
-            format!("Ossigeno al {pct} percento"),
+            crate::lfmt!("Oxygen at {} percent", "Ossigeno al {} percento", pct),
         ),
         "pilot.health.low" => (
-            format!("Salute {pct}%"),
+            crate::lfmt!("Health {}%", "Salute {}%", pct),
             if is_crit {
-                format!("Salute critica · sotto il {c}%")
+                crate::lfmt!("Health critical · below {}%", "Salute critica · sotto il {}%", c)
             } else {
-                format!("Salute sotto la soglia di attenzione del {w}%")
+                crate::lfmt!("Health below the {}% warning threshold", "Salute sotto la soglia di attenzione del {}%", w)
             },
-            format!("Salute al {pct} percento"),
+            crate::lfmt!("Health at {} percent", "Salute al {} percento", pct),
         ),
-        _ => (format!("{pct}%"), String::new(), format!("Valore al {pct} percento")),
+        _ => (format!("{pct}%"), String::new(), crate::lfmt!("Value at {} percent", "Valore al {} percento", pct)),
     }
 }
 
@@ -572,17 +572,17 @@ fn evaluate_special(rule: &RuleConfig, snapshot: &Snapshot) -> RuleEval {
                 return RuleEval::inactive();
             }
             let detail = match (gen_off, emit_off) {
-                (true, true) => "Generatori e emettitori spenti · in volo",
-                (true, false) => "Generatori spenti · in volo",
-                (false, true) => "Emettitori spenti · in volo",
+                (true, true) => crate::i18n::t("Generators and emitters off · in flight", "Generatori e emettitori spenti · in volo"),
+                (true, false) => crate::i18n::t("Generators off · in flight", "Generatori spenti · in volo"),
+                (false, true) => crate::i18n::t("Emitters off · in flight", "Emettitori spenti · in volo"),
                 _ => unreachable!(),
             };
-            RuleEval::active("critical", "Scudi disabilitati", detail, "Scudi disabilitati")
+            RuleEval::active("critical", crate::i18n::t("Shields disabled", "Scudi disabilitati"), detail, crate::i18n::t("Shields disabled", "Scudi disabilitati"))
         }
         "threat.missile" => {
             let state = snapshot.ship.as_ref().and_then(|s| s.annunciators.as_ref()).and_then(|a| a.misl.as_deref());
             if is_alarm(state) {
-                RuleEval::active("critical", "Missile in arrivo", "Allarme annunciatore MISL", "Missile in arrivo")
+                RuleEval::active("critical", crate::i18n::t("Incoming missile", "Missile in arrivo"), crate::i18n::t("MISL annunciator alarm", "Allarme annunciatore MISL"), crate::i18n::t("Incoming missile", "Missile in arrivo"))
             } else {
                 RuleEval::inactive()
             }
@@ -590,7 +590,7 @@ fn evaluate_special(rule: &RuleConfig, snapshot: &Snapshot) -> RuleEval {
         "threat.hit" => {
             let state = snapshot.ship.as_ref().and_then(|s| s.annunciators.as_ref()).and_then(|a| a.hit.as_deref());
             if is_alarm(state) {
-                RuleEval::active(severity, "Impatto subito", "Annunciatore HIT attivo · la nave è stata colpita", "Impatto subito")
+                RuleEval::active(severity, crate::i18n::t("Under fire", "Impatto subito"), crate::i18n::t("HIT annunciator active · the ship has been hit", "Annunciatore HIT attivo · la nave è stata colpita"), crate::i18n::t("Under fire", "Impatto subito"))
             } else {
                 RuleEval::inactive()
             }
@@ -598,7 +598,7 @@ fn evaluate_special(rule: &RuleConfig, snapshot: &Snapshot) -> RuleEval {
         "threat.proximity" => {
             let state = snapshot.ship.as_ref().and_then(|s| s.annunciators.as_ref()).and_then(|a| a.prox.as_deref());
             if is_alarm(state) {
-                RuleEval::active(severity, "Prossimità", "Annunciatore PROX attivo · possibile collisione", "Prossimità")
+                RuleEval::active(severity, crate::i18n::t("Proximity", "Prossimità"), crate::i18n::t("PROX annunciator active · possible collision", "Annunciatore PROX attivo · possibile collisione"), crate::i18n::t("Proximity", "Prossimità"))
             } else {
                 RuleEval::inactive()
             }
@@ -612,7 +612,7 @@ fn evaluate_special(rule: &RuleConfig, snapshot: &Snapshot) -> RuleEval {
                 .map(|i| i.boost_critical)
                 .unwrap_or(false);
             if critical {
-                RuleEval::active(severity, "Boost esaurito", "Riserva di boost critica · recupero in corso", "Boost esaurito")
+                RuleEval::active(severity, crate::i18n::t("Boost depleted", "Boost esaurito"), crate::i18n::t("Critical boost reserve · recovering", "Riserva di boost critica · recupero in corso"), crate::i18n::t("Boost depleted", "Boost esaurito"))
             } else {
                 RuleEval::inactive()
             }
@@ -624,21 +624,21 @@ fn evaluate_special(rule: &RuleConfig, snapshot: &Snapshot) -> RuleEval {
             let mut causes: Vec<&str> = Vec::new();
             if let Some(power) = ship.power.as_ref() {
                 if !power.powerplants {
-                    causes.push("Reattori spenti");
+                    causes.push(crate::i18n::t("Reactors off", "Reattori spenti"));
                 }
                 if !power.engines {
-                    causes.push("Motori spenti");
+                    causes.push(crate::i18n::t("Engines off", "Motori spenti"));
                 }
             }
             if let Some(ifcs) = ship.flight.as_ref().and_then(|f| f.ifcs.as_ref()) {
                 if ifcs.core.enabled && !ifcs.core.active {
-                    causes.push("Nucleo IFCS offline");
+                    causes.push(crate::i18n::t("IFCS core offline", "Nucleo IFCS offline"));
                 }
             }
             if causes.is_empty() {
                 RuleEval::inactive()
             } else {
-                RuleEval::active(severity, "Propulsione offline", causes.join(" · "), "Propulsione offline")
+                RuleEval::active(severity, crate::i18n::t("Propulsion offline", "Propulsione offline"), causes.join(" · "), crate::i18n::t("Propulsion offline", "Propulsione offline"))
             }
         }
         "combat.weapons_not_ready" => {
@@ -650,9 +650,9 @@ fn evaluate_special(rule: &RuleConfig, snapshot: &Snapshot) -> RuleEval {
             if total > 0 && ready == 0 {
                 RuleEval::active(
                     severity,
-                    "Armi non pronte",
-                    format!("0 / {total} armi pronte · modalità Combat"),
-                    "Armi non pronte",
+                    crate::i18n::t("Weapons not ready", "Armi non pronte"),
+                    crate::lfmt!("0 / {} weapons ready · Combat mode", "0 / {} armi pronte · modalità Combat", total),
+                    crate::i18n::t("Weapons not ready", "Armi non pronte"),
                 )
             } else {
                 RuleEval::inactive()
@@ -664,15 +664,15 @@ fn evaluate_special(rule: &RuleConfig, snapshot: &Snapshot) -> RuleEval {
             };
             let mut empty: Vec<&str> = Vec::new();
             if weapons.decoy == Some(0) {
-                empty.push("Decoy esauriti");
+                empty.push(crate::i18n::t("Decoys depleted", "Decoy esauriti"));
             }
             if weapons.noise == Some(0) {
-                empty.push("Noise esauriti");
+                empty.push(crate::i18n::t("Noise depleted", "Noise esauriti"));
             }
             if empty.is_empty() {
                 RuleEval::inactive()
             } else {
-                RuleEval::active(severity, "Contromisure esaurite", empty.join(" · "), "Contromisure esaurite")
+                RuleEval::active(severity, crate::i18n::t("Countermeasures depleted", "Contromisure esaurite"), empty.join(" · "), crate::i18n::t("Countermeasures depleted", "Contromisure esaurite"))
             }
         }
         _ => RuleEval::inactive(),
@@ -816,7 +816,7 @@ mod tests {
         assert_eq!(a.active.len(), 1);
         assert_eq!(a.active[0].rule_id, "shield.disabled");
         assert_eq!(a.active[0].severity, "critical");
-        assert!(a.active[0].detail.contains("Generatori e emettitori"));
+        assert!(a.active[0].detail.contains("Generators and emitters"));
 
         // Landed: context no longer matches, the alert resolves.
         s.ship.as_mut().unwrap().flight.as_mut().unwrap().landed = Some(true);
@@ -952,7 +952,7 @@ mod tests {
         assert!(ids.contains(&"combat.countermeasures_empty"));
         // noise == None is unknown, not zero: detail must mention only decoy.
         let cm = a.active.iter().find(|x| x.rule_id == "combat.countermeasures_empty").unwrap();
-        assert_eq!(cm.detail, "Decoy esauriti");
+        assert_eq!(cm.detail, "Decoys depleted");
     }
 
     #[test]

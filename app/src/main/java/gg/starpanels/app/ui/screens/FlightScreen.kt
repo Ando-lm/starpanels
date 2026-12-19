@@ -1,5 +1,6 @@
 package gg.starpanels.app.ui.screens
 
+import gg.starpanels.app.ui.t
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -90,8 +91,8 @@ fun FlightScreen(state: UiState, onCommand: (String, Int?) -> Unit, modifier: Mo
     val ship = snap?.ship
     if (snap == null || ship == null) {
         EmptyTelemetryPanel(
-            title = "Nessuna nave sotto controllo",
-            detail = "I dati di volo arrivano quando sei seduto ai comandi di una nave. Il Centro allarmi e le regole restano disponibili.",
+            title = t("No ship under control"),
+            detail = t("Flight data arrives when you sit at a ship's controls. The alarm centre and rules stay available."),
             modifier = modifier,
         )
         return
@@ -132,7 +133,7 @@ private fun FlightInstrumentsCard(ship: ShipInfo, flight: FlightInfo?, modifier:
                     .padding(end = 14.dp)
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Eyebrow("Velocità")
+                    Eyebrow(t("Speed"))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("G ", style = AvType.kicker.copy(fontSize = 8.sp))
                         Text(
@@ -165,13 +166,13 @@ private fun FlightInstrumentsCard(ship: ShipInfo, flight: FlightInfo?, modifier:
                     .padding(start = 15.dp)
             ) {
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    MetricCell("Altitudine", altitude(inst?.altitudeM), altitudeUnit(inst?.altitudeM), Modifier.weight(1f).fillMaxHeight())
+                    MetricCell(t("Altitude"), altitude(inst?.altitudeM), altitudeUnit(inst?.altitudeM), Modifier.weight(1f).fillMaxHeight())
                     Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 4.dp).background(Av.Line))
                     MetricCell("Radar alt", altitude(inst?.radarAltitudeM), altitudeUnit(inst?.radarAltitudeM), Modifier.weight(1f).fillMaxHeight().padding(start = 14.dp))
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Av.Line))
                 Row(Modifier.weight(1f).fillMaxWidth()) {
-                    MetricCell("Prua", inst?.headingDeg?.let { "${it.coerceAtLeast(0f).roundToInt() % 360}°" } ?: EM_DASH, "", Modifier.weight(1f).fillMaxHeight())
+                    MetricCell(t("Heading"), inst?.headingDeg?.let { "${it.coerceAtLeast(0f).roundToInt() % 360}°" } ?: EM_DASH, "", Modifier.weight(1f).fillMaxHeight())
                     Box(Modifier.width(1.dp).fillMaxHeight().padding(vertical = 4.dp).background(Av.Line))
                     MetricCell("VSI", signed(inst?.verticalSpeedMs, 1), "m/s", Modifier.weight(1f).fillMaxHeight().padding(start = 14.dp))
                 }
@@ -257,9 +258,9 @@ private fun thresholdChip(value: Float?, rule: RuleConfig?): Pair<String, AvTone
     val crit = rule?.criticalThreshold ?: 0.10f
     val warn = rule?.warningThreshold ?: 0.25f
     return when {
-        value <= crit -> "CRITICO" to AvTone.CRIT
-        value <= warn -> "ATTENZIONE" to AvTone.WARN
-        else -> "NOMINALE" to AvTone.OK
+        value <= crit -> t("CRITICAL") to AvTone.CRIT
+        value <= warn -> t("ATTENTION") to AvTone.WARN
+        else -> t("NOMINAL") to AvTone.OK
     }
 }
 
@@ -275,21 +276,21 @@ private fun FuelCard(state: UiState, ship: ShipInfo, flight: FlightInfo?, modifi
     Panel(modifier = modifier, padding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
         Row(Modifier.fillMaxSize()) {
             FuelBlock(
-                title = "H2", subtitle = "Idrogeno", value = h2, tone = thresholdTone(h2, h2Rule),
+                title = "H2", subtitle = t("Hydrogen"), value = h2, tone = thresholdTone(h2, h2Rule),
                 chip = thresholdChip(h2, h2Rule), rule = h2Rule, segments = 24, defaultWarn = 0.25f,
-                readLine = if (h2Rule != null) "soglia ${percentInt(h2Rule.warningThreshold ?: 0.25f)}%" else "H2",
+                readLine = if (h2Rule != null) t("threshold %d%%", percentInt(h2Rule.warningThreshold ?: 0.25f)) else "H2",
                 modifier = Modifier.weight(1.2f).fillMaxHeight(),
             )
             Box(Modifier.width(1.dp).fillMaxHeight().background(Av.Line).padding(vertical = 2.dp))
             FuelBlock(
                 title = "QT", subtitle = "Quantum fuel", value = qt, tone = thresholdTone(qt, qtRule),
                 chip = thresholdChip(qt, qtRule), rule = qtRule, segments = 24, defaultWarn = 0.20f,
-                readLine = if (qtRule != null) "soglia ${percentInt(qtRule.warningThreshold ?: 0.20f)}%" else "QT",
+                readLine = if (qtRule != null) t("threshold %d%%", percentInt(qtRule.warningThreshold ?: 0.20f)) else "QT",
                 modifier = Modifier.weight(1.2f).fillMaxHeight().padding(start = 14.dp).padding(end = 14.dp),
             )
             Box(Modifier.width(1.dp).fillMaxHeight().background(Av.Line).padding(vertical = 2.dp))
             FuelBlock(
-                title = "Boost", subtitle = "Riserva", value = boost,
+                title = "Boost", subtitle = t("Reserve"), value = boost,
                 tone = when {
                     boost == null -> AvTone.NEUTRAL
                     boostCritical -> AvTone.CRIT
@@ -297,8 +298,8 @@ private fun FuelCard(state: UiState, ship: ShipInfo, flight: FlightInfo?, modifi
                 },
                 chip = when {
                     boost == null -> "—" to AvTone.NEUTRAL
-                    boostCritical -> "CRITICO" to AvTone.CRIT
-                    else -> "PRONTO" to AvTone.OK
+                    boostCritical -> t("CRITICAL") to AvTone.CRIT
+                    else -> t("READY") to AvTone.OK
                 },
                 rule = null, segments = 12, defaultWarn = 0.15f, readLine = "",
                 modifier = Modifier.weight(0.82f).fillMaxHeight().padding(start = 14.dp),
@@ -404,7 +405,7 @@ private fun ShieldCard(state: UiState, ship: ShipInfo, modifier: Modifier = Modi
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Eyebrow("Scudi")
+                    Eyebrow(t("Shields"))
                     if (powered && level != null) {
                         Spacer(Modifier.width(10.dp))
                         Text(ratioPercent(level), style = AvType.mono.copy(fontSize = 11.sp, color = tone.color(), fontWeight = FontWeight.Medium))
@@ -418,10 +419,10 @@ private fun ShieldCard(state: UiState, ship: ShipInfo, modifier: Modifier = Modi
                 Spacer(Modifier.width(14.dp))
                 val faces = shields?.faces.orEmpty()
                 val labels = when (faces.size) {
-                    4 -> listOf("FRONTE", "RETRO", "SX", "DX")
-                    2 -> listOf("FRONTE", "RETRO")
-                    1 -> listOf("BOLLA")
-                    else -> listOf("FRONTE", "RETRO", "SX", "DX")
+                    4 -> listOf(t("FRONT"), t("BACK"), t("LEFT"), t("RIGHT"))
+                    2 -> listOf(t("FRONT"), t("BACK"))
+                    1 -> listOf(t("BUBBLE"))
+                    else -> listOf(t("FRONT"), t("BACK"), t("LEFT"), t("RIGHT"))
                 }
                 val rows: List<List<Float?>> = if (faces.isEmpty()) {
                     listOf(listOf(null, null), listOf(null, null))
@@ -451,9 +452,9 @@ private fun ShieldCard(state: UiState, ship: ShipInfo, modifier: Modifier = Modi
                 Spacer(Modifier.width(7.dp))
                 Text(
                     text = when {
-                        power == null || shields == null -> "Dati scudi non disponibili"
-                        !powered -> "Generatori e emettitori spenti"
-                        else -> "Generatori ed emettitori attivi"
+                        power == null || shields == null -> t("Shield data unavailable")
+                        !powered -> t("Generators and emitters off")
+                        else -> t("Generators and emitters online")
                     },
                     style = AvType.body.copy(fontSize = 10.sp, color = if (!powered) Av.Crit.copy(alpha = 0.83f) else Av.Muted),
                     maxLines = 1,
@@ -559,14 +560,14 @@ private fun HullCard(state: UiState, ship: ShipInfo, modifier: Modifier = Modifi
     val tone = thresholdTone(health, hullRule)
     val chip = when {
         health == null -> "—" to AvTone.NEUTRAL
-        tone == AvTone.CRIT -> "CRITICO" to AvTone.CRIT
-        tone == AvTone.WARN -> "ATTENZIONE" to AvTone.WARN
-        else -> "INTEGRO" to AvTone.OK
+        tone == AvTone.CRIT -> t("CRITICAL") to AvTone.CRIT
+        tone == AvTone.WARN -> t("ATTENTION") to AvTone.WARN
+        else -> t("INTACT") to AvTone.OK
     }
     Panel(modifier = modifier, padding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("Scafo")
+                Eyebrow(t("Hull"))
                 Chip(chip.first, tone = chip.second, dot = true)
             }
             Spacer(Modifier.weight(1f))
@@ -596,15 +597,15 @@ private fun HullCard(state: UiState, ship: ShipInfo, modifier: Modifier = Modifi
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(
                     when {
-                        health == null -> "Dati scafo non disponibili"
-                        health <= (hullRule?.criticalThreshold ?: 0.15f) -> "Scafo in condizioni critiche"
-                        health <= (hullRule?.warningThreshold ?: 0.35f) -> "Danno strutturale rilevante"
-                        else -> "Nessun danno strutturale"
+                        health == null -> t("Hull data unavailable")
+                        health <= (hullRule?.criticalThreshold ?: 0.15f) -> t("Hull is in critical condition")
+                        health <= (hullRule?.warningThreshold ?: 0.35f) -> t("Relevant structural damage")
+                        else -> t("No structural damage")
                     },
                     style = AvType.mono.copy(fontSize = 7.4.sp, color = Av.Dim, letterSpacing = 0.4.sp),
                     maxLines = 1,
                 )
-                Text("fonte: vehicle.health", style = AvType.mono.copy(fontSize = 7.2.sp, color = Av.Dim.copy(alpha = 0.75f)), maxLines = 1)
+                Text(t("source: vehicle.health"), style = AvType.mono.copy(fontSize = 7.2.sp, color = Av.Dim.copy(alpha = 0.75f)), maxLines = 1)
             }
             Spacer(Modifier.weight(0.7f))
         }
@@ -646,13 +647,13 @@ private fun QuantumCard(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (qState == "TRAVELING") "IN VIAGGIO" else if (qState == "ALIGNING") "ALLINEAMENTO" else quantumStateLabel(qState),
+                        if (qState == "TRAVELING") t("TRAVELLING") else if (qState == "ALIGNING") t("ALIGNMENT") else quantumStateLabel(qState),
                         style = AvType.cardTitle.copy(fontSize = 30.sp, lineHeight = 30.sp, letterSpacing = 1.4.sp),
                         maxLines = 1,
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        qt?.destination?.let { "Target $it" } ?: "Target non selezionato",
+                        qt?.destination?.let { t("Target %s", it) } ?: t("No target selected"),
                         style = AvType.body.copy(fontSize = 9.2.sp, color = Av.Dim, lineHeight = 11.sp),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -666,9 +667,9 @@ private fun QuantumCard(
             }
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                QtInfo("Destinazione", qt?.destination ?: EM_DASH, Modifier.weight(1.2f))
+                QtInfo(t("Destination"), qt?.destination ?: EM_DASH, Modifier.weight(1.2f))
                 QtInfo("ETA", eta(qt?.etaSeconds), Modifier.weight(0.7f))
-                QtInfo("Distanza", distance(qt?.remainingDistanceM), Modifier.weight(0.9f))
+                QtInfo(t("Distance"), distance(qt?.remainingDistanceM), Modifier.weight(0.9f))
             }
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -684,9 +685,9 @@ private fun QuantumCard(
                 )
                 AvButton(
                     text = when {
-                        ctx.pending(toggleAction) -> "Invio…"
-                        active -> "Annulla QT"
-                        else -> "Ingaggia QT"
+                        ctx.pending(toggleAction) -> t("Sending…")
+                        active -> t("Cancel QT")
+                        else -> t("Engage QT")
                     },
                     onClick = { onCommand(toggleAction, null) },
                     modifier = Modifier.weight(1f),
@@ -728,13 +729,13 @@ private fun SystemsCard(state: UiState, ship: ShipInfo, onCommand: (String, Int?
     Panel(modifier = modifier, padding = PaddingValues(horizontal = 13.dp, vertical = 9.dp)) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("Sistemi")
-                Kicker("stato live")
+                Eyebrow(t("Systems"))
+                Kicker(t("live status"))
             }
             Spacer(Modifier.height(4.dp))
             SystemToggleRow(
-                label = "Scudi",
-                detail = "generatori + emettitori",
+                label = t("Shields"),
+                detail = t("generators + emitters"),
                 on = power?.shieldsOn,
                 onAction = "v_power_set_shields_on",
                 offAction = "v_power_set_shields_off",
@@ -745,8 +746,8 @@ private fun SystemsCard(state: UiState, ship: ShipInfo, onCommand: (String, Int?
             )
             Box(Modifier.fillMaxWidth().height(1.dp).background(Av.Line))
             SystemToggleRow(
-                label = "Armi",
-                detail = "gruppo armi",
+                label = t("Weapons"),
+                detail = t("weapon group"),
                 on = power?.weapons,
                 onAction = "v_power_set_weapons_on",
                 offAction = "v_power_set_weapons_off",
@@ -757,7 +758,7 @@ private fun SystemsCard(state: UiState, ship: ShipInfo, onCommand: (String, Int?
             )
             Box(Modifier.fillMaxWidth().height(1.dp).background(Av.Line))
             SystemToggleRow(
-                label = "Motori",
+                label = t("Engines"),
                 detail = "propulsori",
                 on = power?.engines,
                 onAction = "v_power_set_thrusters_on",
@@ -800,7 +801,7 @@ private fun SystemToggleRow(
                 maxLines = 1,
             )
             Text(
-                if (pending) "invio comando…" else detail,
+                if (pending) t("sending command…") else detail,
                 style = AvType.mono.copy(fontSize = 7.4.sp, color = if (pending) Av.Ok.copy(alpha = 0.8f) else Av.Dim, letterSpacing = 0.4.sp),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -837,8 +838,8 @@ private fun QuickCard(state: UiState, ship: ShipInfo, onCommand: (String, Int?) 
     Panel(modifier = modifier, padding = PaddingValues(horizontal = 13.dp, vertical = 9.dp)) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("Comandi rapidi")
-                Kicker("tocca per inviare")
+                Eyebrow(t("Quick commands"))
+                Kicker(t("tap to send"))
             }
             Spacer(Modifier.height(4.dp))
             val flightReadyAction = "v_flightready"
@@ -849,7 +850,7 @@ private fun QuickCard(state: UiState, ship: ShipInfo, onCommand: (String, Int?) 
             val powerPending = ctx.pending(powerAction)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 AvButton(
-                    text = if (flightReadyPending) "Invio…" else "Flight ready",
+                    text = if (flightReadyPending) t("Sending…") else "Flight ready",
                     onClick = { onCommand(flightReadyAction, null) },
                     modifier = Modifier.weight(1f),
                     tone = if (poweredForFlight) BtnTone.OK_OUTLINE else BtnTone.PRIMARY,
@@ -859,9 +860,9 @@ private fun QuickCard(state: UiState, ship: ShipInfo, onCommand: (String, Int?) 
                 )
                 AvButton(
                     text = when {
-                        powerPending -> "Invio…"
-                        shipPowered -> "Spegni nave"
-                        else -> "Accendi nave"
+                        powerPending -> t("Sending…")
+                        shipPowered -> t("Power off ship")
+                        else -> t("Power on ship")
                     },
                     onClick = { onCommand(powerAction, null) },
                     modifier = Modifier.weight(1f),
@@ -875,11 +876,11 @@ private fun QuickCard(state: UiState, ship: ShipInfo, onCommand: (String, Int?) 
             Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     QuickButton(
-                        title = "Carrello",
+                        title = t("Landing gear"),
                         sub = when {
-                            ctx.pending(gearAction) -> "Invio…"
-                            gear == "DEPLOYED" -> "ESTESO"
-                            gear != null -> "RITRATTO"
+                            ctx.pending(gearAction) -> t("Sending…")
+                            gear == "DEPLOYED" -> t("EXTENDED")
+                            gear != null -> t("RETRACTED")
                             else -> EM_DASH
                         },
                         icon = Icons.Outlined.FlightTakeoff,
@@ -889,9 +890,9 @@ private fun QuickCard(state: UiState, ship: ShipInfo, onCommand: (String, Int?) 
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                     QuickButton(
-                        title = "Luci",
+                        title = t("Lights"),
                         sub = when {
-                            ctx.pending(lightsAction) -> "Invio…"
+                            ctx.pending(lightsAction) -> t("Sending…")
                             lightsOn -> "ON"
                             else -> "OFF"
                         },
@@ -904,8 +905,8 @@ private fun QuickCard(state: UiState, ship: ShipInfo, onCommand: (String, Int?) 
                 }
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     QuickButton(
-                        title = "Ping radar",
-                        sub = if (ctx.pending(pingAction)) "Invio…" else "0,5 s",
+                        title = t("Radar ping"),
+                        sub = if (ctx.pending(pingAction)) t("Sending…") else t("0.5 s"),
                         icon = Icons.Outlined.Radar,
                         highlighted = false,
                         enabled = ctx.enabled(pingAction),
@@ -914,7 +915,7 @@ private fun QuickCard(state: UiState, ship: ShipInfo, onCommand: (String, Int?) 
                     )
                     QuickButton(
                         title = "ATC",
-                        sub = if (ctx.pending(atcAction)) "Invio…" else "RICHIESTA",
+                        sub = if (ctx.pending(atcAction)) t("Sending…") else t("REQUEST"),
                         icon = Icons.Outlined.HeadsetMic,
                         highlighted = false,
                         enabled = ctx.enabled(atcAction),

@@ -1,5 +1,6 @@
 package gg.starpanels.app.ui.screens
 
+import gg.starpanels.app.ui.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -106,19 +107,19 @@ fun LogScreen(
         // page heading
         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.Bottom) {
-                Text("CENTRO ALLARMI", style = AvType.cardTitle.copy(fontSize = 31.sp, lineHeight = 30.sp, letterSpacing = 1.3.sp))
+                Text(t("ALARM CENTRE"), style = AvType.cardTitle.copy(fontSize = 31.sp, lineHeight = 30.sp, letterSpacing = 1.3.sp))
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    "${active.size} attivi · ${history.size} chiusi in sessione · aggiornati in tempo reale",
+                    t("%d active · %d closed this session · updated in real time", active.size, history.size),
                     style = AvType.body.copy(fontSize = 10.5.sp, color = Av.Muted),
                     modifier = Modifier.padding(bottom = 2.dp),
                     maxLines = 1,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Chip(if (criticalCount == 1) "1 critico" else "$criticalCount critici", tone = if (criticalCount > 0) AvTone.CRIT else AvTone.NEUTRAL, dot = criticalCount > 0)
-                Chip(if (warningCount == 1) "1 attenzione" else "$warningCount attenzione", tone = if (warningCount > 0) AvTone.WARN else AvTone.NEUTRAL, dot = warningCount > 0)
-                if (state.offline) Chip("Dati non aggiornati", tone = AvTone.WARN, dot = true)
+                Chip(if (criticalCount == 1) t("1 critical") else t("%d critical", criticalCount), tone = if (criticalCount > 0) AvTone.CRIT else AvTone.NEUTRAL, dot = criticalCount > 0)
+                Chip(if (warningCount == 1) t("1 warning") else t("%d warnings", warningCount), tone = if (warningCount > 0) AvTone.WARN else AvTone.NEUTRAL, dot = warningCount > 0)
+                if (state.offline) Chip(t("Data not updated"), tone = AvTone.WARN, dot = true)
             }
         }
 
@@ -161,18 +162,18 @@ private fun LogCard(
     Panel(modifier = modifier, padding = PaddingValues(horizontal = 13.dp, vertical = 10.dp)) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Eyebrow("Registro di sessione")
+                Eyebrow(t("Session log"))
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FilterPill("Tutti", (active.size + history.size).toString(), filter == "all") { onFilter("all") }
-                    FilterPill("Attivi", active.size.toString(), filter == "active") { onFilter("active") }
-                    FilterPill("Chiusi", history.size.toString(), filter == "closed") { onFilter("closed") }
+                    FilterPill(t("All"), (active.size + history.size).toString(), filter == "all") { onFilter("all") }
+                    FilterPill(t("Active"), active.size.toString(), filter == "active") { onFilter("active") }
+                    FilterPill(t("Closed"), history.size.toString(), filter == "closed") { onFilter("closed") }
                 }
             }
             Spacer(Modifier.height(8.dp))
             if (state.snapshot == null) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Text(
-                        if (state.offline) "Registro non disponibile: collegamento all'Host assente." else "In attesa dei primi dati dall'Host…",
+                        if (state.offline) t("Log unavailable: no connection to the Host.") else t("Waiting for the first data from the Host…"),
                         style = AvType.body,
                     )
                 }
@@ -180,9 +181,9 @@ private fun LogCard(
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Text(
                         when (filter) {
-                            "active" -> "Nessun allarme attivo. La nave è nei limiti configurati."
-                            "closed" -> "Nessun evento chiuso in questa sessione."
-                            else -> "Nessun evento ancora registrato."
+                            "active" -> t("No active alarms. The ship is within the configured limits.")
+                            "closed" -> t("No events closed in this session.")
+                            else -> t("No events recorded yet.")
                         },
                         style = AvType.body,
                     )
@@ -204,7 +205,7 @@ private fun LogCard(
                 Icon(Icons.Outlined.Lock, contentDescription = null, tint = Av.Dim, modifier = Modifier.size(12.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    "Registro solo in memoria · nessun dato lascia la rete locale",
+                    t("In-memory log only · no data leaves the local network"),
                     style = AvType.mono.copy(fontSize = 7.3.sp, color = Av.Dim),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -308,7 +309,7 @@ private fun LogAlertItem(alert: Alert, now: Long, onAck: (String) -> Unit, onSno
                 }
                 Spacer(Modifier.width(8.dp))
                 val source = when (alert.ruleId) {
-                    "system.link", "system.restored" -> "collegamento"
+                    "system.link", "system.restored" -> t("link")
                     else -> alert.ruleId
                 }
                 val whenText = if (resolved) timeHms(alert.resolvedAtMs ?: alert.createdAtMs) else timeHms(alert.createdAtMs)
@@ -321,20 +322,20 @@ private fun LogAlertItem(alert: Alert, now: Long, onAck: (String) -> Unit, onSno
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     val (stateLabel, stateTone) = when {
-                        resolved -> (if (isInfo) "Sistema" else "Risolto") to AvTone.NEUTRAL
-                        isInfo -> "Informativo" to AvTone.INFO
-                        snoozed -> "Silenziato" to AvTone.WARN
-                        acknowledged -> "Riconosciuto" to AvTone.NEUTRAL
-                        else -> "Non riconosciuto" to tone
+                        resolved -> (if (isInfo) t("System") else t("Resolved")) to AvTone.NEUTRAL
+                        isInfo -> t("Information") to AvTone.INFO
+                        snoozed -> t("Snoozed") to AvTone.WARN
+                        acknowledged -> t("Acknowledged") to AvTone.NEUTRAL
+                        else -> t("Unacknowledged") to tone
                     }
                     StatePill(stateLabel, stateTone)
                     Spacer(Modifier.width(8.dp))
                     val description = when {
-                        snoozed -> "Silenziato fino alle ${timeHms(alert.snoozedUntilMs ?: now)}"
+                        snoozed -> t("Snoozed until %s", timeHms(alert.snoozedUntilMs ?: now))
                         resolved -> {
                             val durationSec = ((alert.resolvedAtMs ?: alert.createdAtMs) - alert.createdAtMs).coerceAtLeast(0) / 1000
                             val duration = if (durationSec >= 60) "${durationSec / 60}m ${durationSec % 60}s" else "${durationSec}s"
-                            if (isInfo) alert.detail else "${alert.detail} · durata $duration"
+                            if (isInfo) alert.detail else t("%s · duration %s", alert.detail, duration)
                         }
                         else -> alert.detail
                     }
@@ -348,9 +349,9 @@ private fun LogAlertItem(alert: Alert, now: Long, onAck: (String) -> Unit, onSno
                 if (!resolved && !acknowledged && !alert.system) {
                     Spacer(Modifier.width(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        AvButton("Riconosci", onClick = { onAck(alert.id) }, tone = BtnTone.GHOST, compact = true, height = 27.dp)
+                        AvButton(t("Acknowledge"), onClick = { onAck(alert.id) }, tone = BtnTone.GHOST, compact = true, height = 27.dp)
                         if (!snoozed) {
-                            AvButton("Silenzia 2 min", onClick = { onSnooze(alert.id) }, tone = BtnTone.GHOST, compact = true, height = 27.dp)
+                            AvButton(t("Snooze 2 min"), onClick = { onSnooze(alert.id) }, tone = BtnTone.GHOST, compact = true, height = 27.dp)
                         }
                     }
                 }
@@ -392,9 +393,9 @@ private fun RuleEditorCard(
     if (rules.isEmpty()) {
         Panel(modifier = modifier, padding = PaddingValues(18.dp)) {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                Kicker("REGOLE NON DISPONIBILI")
+                Kicker(t("RULES UNAVAILABLE"))
                 Spacer(Modifier.height(8.dp))
-                Text("Le regole arrivano dall'Host insieme al catalogo.", style = AvType.body)
+                Text(t("Rules arrive from the Host together with the catalogue."), style = AvType.body)
             }
         }
         return
@@ -411,7 +412,7 @@ private fun RuleEditorCard(
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(Modifier.weight(1f)) {
-                    Eyebrow("Regola selezionata")
+                    Eyebrow(t("Selected rule"))
                     Spacer(Modifier.height(2.dp))
                     Box {
                         Row(
@@ -428,7 +429,7 @@ private fun RuleEditorCard(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f, fill = false),
                             )
-                            Icon(Icons.Outlined.ArrowDropDown, contentDescription = "Scegli regola", tint = Av.Ok, modifier = Modifier.size(22.dp))
+                            Icon(Icons.Outlined.ArrowDropDown, contentDescription = t("Choose rule"), tint = Av.Ok, modifier = Modifier.size(22.dp))
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             rules.forEach { rule ->
@@ -459,7 +460,7 @@ private fun RuleEditorCard(
                 Spacer(Modifier.width(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        if (draft.enabled) "ATTIVA" else "OFF",
+                        if (draft.enabled) t("ENABLED") else "OFF",
                         style = AvType.mono.copy(fontSize = 8.3.sp, color = if (draft.enabled) Av.Ok else Av.Dim, fontWeight = FontWeight.Medium, letterSpacing = 0.6.sp),
                         modifier = Modifier.padding(end = 7.dp),
                     )
@@ -480,7 +481,7 @@ private fun RuleEditorCard(
                 if (draft.isThreshold) {
                     Spacer(Modifier.height(2.dp))
                     ThresholdSlider(
-                        label = "Attenzione",
+                        label = t("Warning"),
                         value = draft.warningThreshold ?: 0.25f,
                         range = 0f..0.60f,
                         step = 0.01f,
@@ -493,7 +494,7 @@ private fun RuleEditorCard(
                         },
                     )
                     ThresholdSlider(
-                        label = "Critico",
+                        label = t("Critical"),
                         value = (draft.criticalThreshold ?: 0.10f).coerceAtMost(draft.warningThreshold ?: 0.25f),
                         range = 0f..0.30f,
                         step = 0.01f,
@@ -506,7 +507,7 @@ private fun RuleEditorCard(
                         },
                     )
                     ThresholdSlider(
-                        label = "Isteresi di rientro",
+                        label = t("Recovery hysteresis"),
                         value = draft.hysteresis ?: 0.05f,
                         range = 0f..0.15f,
                         step = 0.01f,
@@ -529,7 +530,7 @@ private fun RuleEditorCard(
                         Icon(Icons.Outlined.Info, contentDescription = null, tint = Av.Info, modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            "Regola booleana: scatta quando la condizione descritta è vera e il contesto selezionato è attivo. Non ha soglie numeriche.",
+                            t("Boolean rule: it fires when the described condition is true and the selected context is active. It has no numeric thresholds."),
                             style = AvType.body.copy(fontSize = 9.8.sp, color = Av.Text2, lineHeight = 13.sp),
                         )
                     }
@@ -541,8 +542,8 @@ private fun RuleEditorCard(
 
                 // contexts: label on its own line, then the four pills across the full card width
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Contesto", style = AvType.cardTitle.copy(fontSize = 17.sp, letterSpacing = 0.8.sp))
-                    Text("il menu sospende sempre gli allarmi", style = AvType.mono.copy(fontSize = 7.2.sp, color = Av.Dim), maxLines = 1)
+                    Text(t("Context"), style = AvType.cardTitle.copy(fontSize = 17.sp, letterSpacing = 0.8.sp))
+                    Text(t("the menu always suspends alarms"), style = AvType.mono.copy(fontSize = 7.2.sp, color = Av.Dim), maxLines = 1)
                 }
                 Spacer(Modifier.height(5.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -562,8 +563,8 @@ private fun RuleEditorCard(
                 Spacer(Modifier.height(7.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
-                        Text("Ritardo di attivazione", style = AvType.cardTitle.copy(fontSize = 17.sp, letterSpacing = 0.8.sp))
-                        Text("La condizione deve restare vera", style = AvType.mono.copy(fontSize = 7.3.sp, color = Av.Dim), maxLines = 1)
+                        Text(t("Activation delay"), style = AvType.cardTitle.copy(fontSize = 17.sp, letterSpacing = 0.8.sp))
+                        Text(t("The condition must stay true"), style = AvType.mono.copy(fontSize = 7.3.sp, color = Av.Dim), maxLines = 1)
                     }
                     StepperBox(
                         text = formatDelayMs(draft.enterDelayMs),
@@ -576,8 +577,8 @@ private fun RuleEditorCard(
                 Spacer(Modifier.height(5.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column(Modifier.weight(1f)) {
-                        Text("Promemoria", style = AvType.cardTitle.copy(fontSize = 17.sp, letterSpacing = 0.8.sp))
-                        Text("Intervallo dei promemoria se non riconosciuto", style = AvType.mono.copy(fontSize = 7.3.sp, color = Av.Dim), maxLines = 1)
+                        Text(t("Reminder"), style = AvType.cardTitle.copy(fontSize = 17.sp, letterSpacing = 0.8.sp))
+                        Text(t("Reminder interval while unacknowledged"), style = AvType.mono.copy(fontSize = 7.3.sp, color = Av.Dim), maxLines = 1)
                     }
                     StepperBox(
                         text = formatReminder(draft.reminderSecs),
@@ -593,18 +594,18 @@ private fun RuleEditorCard(
 
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        NotifyCell("Suono", "campanello", draft.notify.sound, Modifier.weight(1f)) {
+                        NotifyCell(t("Sound"), "campanello", draft.notify.sound, Modifier.weight(1f)) {
                             draft = draft.copy(notify = draft.notify.copy(sound = it))
                         }
-                        NotifyCell("Vibrazione", "impulso", draft.notify.vibration, Modifier.weight(1f)) {
+                        NotifyCell(t("Vibration"), "impulso", draft.notify.vibration, Modifier.weight(1f)) {
                             draft = draft.copy(notify = draft.notify.copy(vibration = it))
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        NotifyCell("Voce TTS", "sintesi vocale", draft.notify.tts, Modifier.weight(1f)) {
+                        NotifyCell(t("TTS voice"), t("voice synthesis"), draft.notify.tts, Modifier.weight(1f)) {
                             draft = draft.copy(notify = draft.notify.copy(tts = it))
                         }
-                        NotifyCell("Ripeti audio", "solo se non riconosciuto", draft.notify.repeatAudio, Modifier.weight(1f)) {
+                        NotifyCell(t("Repeat audio"), t("only if unacknowledged"), draft.notify.repeatAudio, Modifier.weight(1f)) {
                             draft = draft.copy(notify = draft.notify.copy(repeatAudio = it))
                         }
                     }
@@ -623,12 +624,12 @@ private fun RuleEditorCard(
                     Icon(Icons.Outlined.Warning, contentDescription = null, tint = previewTone.color(), modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        "${ruleSampleTitle(draft)}${if (draft.isThreshold) " · ATTENZIONE" else ""}",
+                        if (draft.isThreshold) t("%s · WARNING", ruleSampleTitle(draft)) else ruleSampleTitle(draft),
                         style = AvType.cardTitle.copy(fontSize = 18.sp, letterSpacing = 0.9.sp, color = if (previewTone == AvTone.CRIT) Av.CritText else Av.WarnText),
                         maxLines = 1,
                     )
                     Spacer(Modifier.weight(1f))
-                    Text("Anteprima locale", style = AvType.mono.copy(fontSize = 7.2.sp, color = Av.Dim), maxLines = 1)
+                    Text(t("Local preview"), style = AvType.mono.copy(fontSize = 7.2.sp, color = Av.Dim), maxLines = 1)
                 }
                 Spacer(Modifier.height(4.dp))
             }
@@ -636,14 +637,14 @@ private fun RuleEditorCard(
             Spacer(Modifier.height(4.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 AvButton(
-                    text = "Prova",
+                    text = t("Test"),
                     onClick = { onPreviewRule(draft, ruleSampleTitle(draft)) },
                     tone = BtnTone.GHOST,
                     height = 33.dp,
                     compact = true,
                 )
                 AvButton(
-                    text = "Annulla",
+                    text = t("Cancel"),
                     onClick = { draft = selectedRule },
                     tone = BtnTone.DIM,
                     height = 33.dp,
@@ -652,7 +653,7 @@ private fun RuleEditorCard(
                 )
                 Spacer(Modifier.weight(1f))
                 AvButton(
-                    text = "Salva",
+                    text = t("Save"),
                     onClick = { onUpdateRule(draft) },
                     tone = BtnTone.PRIMARY,
                     height = 33.dp,

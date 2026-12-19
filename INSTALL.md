@@ -1,39 +1,41 @@
-# Installazione di StarPanels
+# Installing StarPanels
 
-Questa guida copre l'installazione degli eseguibili pubblicati nelle Release GitHub, senza compilare nulla. Per compilare dai sorgenti vedi la sezione finale e il [README](README.md).
+**English** | [Italiano](INSTALL.it.md)
 
-> **Progetto indipendente e non ufficiale.** Non approvato, sponsorizzato o supportato da Roberts Space Industries né da Cloud Imperium Games. “Star Citizen” è un marchio dei rispettivi titolari.
+This guide covers installing the executables published on GitHub Releases without building anything. To build from source see the last section and the [README](README.md).
 
-## File pubblicati
+> **Unofficial and independent project.** Not approved, sponsored or supported by Roberts Space Industries or Cloud Imperium Games. “Star Citizen” is a trademark of its respective owners.
 
-Nella pagina delle release — **https://github.com/Ando-lm/starpanels/releases/latest** — trovi:
+## Published files
 
-| File | A cosa serve | Dove va |
+On the latest release page — **https://github.com/Ando-lm/starpanels/releases/latest** — you will find:
+
+| File | Purpose | Where it goes |
 |---|---|---|
-| `starpanels-host-windows-x64.exe` | Host per Windows 10/11 a 64 bit | Sul PC dove gira Star Citizen |
-| `starpanels-host-linux-x64` | Host per Linux a 64 bit (gioco nativo o in Wine/Proton) | Sul PC dove gira Star Citizen |
-| `StarPanels-android-0.1.0-debug.apk` | App per tablet Android (prima alpha, firmata con chiave di debug) | Sul tablet |
-| `SHA256SUMS.txt` | Impronte SHA-256 dei file | Per verifica facoltativa |
+| `starpanels-host-windows-x64.exe` | Host for Windows 10/11 64-bit | On the PC running Star Citizen |
+| `starpanels-host-linux-x64` | Host for Linux 64-bit (native game or Wine/Proton) | On the PC running Star Citizen |
+| `StarPanels-android-0.1.1-debug.apk` | Tablet app (first alpha, signed with the Android debug key) | On the Android tablet |
+| `SHA256SUMS.txt` | SHA-256 hashes of the files | For optional verification |
 
-L'Host è un programma compagno che gira **sullo stesso PC del gioco**: legge la telemetria dal servizio locale di Star Citizen, calcola gli allarmi e la espone al tablet sulla rete locale. Il tablet non si collega mai direttamente alla porta del gioco e non contiene la passphrase.
+The Host is a companion program running **on the same PC as the game**: it reads telemetry from Star Citizen's local service, evaluates alarms and exposes them to the tablet on the local network. The tablet never talks to the game port directly and never stores the passphrase.
 
-Requisiti:
+Requirements:
 
-- Star Citizen Alpha 5.0.x con il servizio telemetry (spento di default: vedi sotto).
-- Windows 10/11 x64 oppure una distribuzione Linux x64 (gioco nativo o via Wine/Proton).
-- Tablet Android 10 o successivo, in orizzontale, sulla **stessa rete Wi-Fi/LAN** del PC.
-- Nessun account, nessun server esterno, nessun dato inviato a Internet.
+- Star Citizen Alpha 5.0.x with the telemetry service enabled (off by default; see below).
+- Windows 10/11 x64 or a Linux x64 distribution (game native or via Wine/Proton).
+- Android 10 or later tablet, landscape, on the **same Wi-Fi/LAN** as the PC.
+- No account, no external server, no data sent to the Internet.
 
-## 1. Abilita la telemetria in Star Citizen
+## 1. Enable telemetry in Star Citizen
 
-La telemetria è disattivata di default. Apri Star Citizen, entra nelle opzioni e vai su **Options → Comms, FOIP, VR & Head Tracking**, in fondo alla lista:
+Telemetry is disabled by default. Start Star Citizen, open **Options → Comms, FOIP, VR & Head Tracking** and scroll to the bottom:
 
-- **Game Telemetry** → `Yes` (obbligatorio)
-- **Game Telemetry Actions** → `Yes` (necessario per i pulsanti dell'app; per i soli allarmi basta la prima voce)
-- **Game Telemetry Debug Info** → `Yes` (opzionale: fps, ping e statistiche server)
-- clicca **Game Telemetry Passphrase** e copia la passphrase: ti servirà al passo 2. Non condividerla in chat, screenshot o repository.
+- **Game Telemetry** → `Yes` (required)
+- **Game Telemetry Actions** → `Yes` (required for app buttons; read-only alarms only need the first option)
+- **Game Telemetry Debug Info** → `Yes` (optional: FPS, ping and server statistics)
+- click **Game Telemetry Passphrase** and copy the passphrase: you will need it in step 2. Do not share it in chat, screenshots or repositories.
 
-In alternativa puoi usare il file `user.cfg` nella cartella del canale del gioco (per esempio `…/StarCitizen/LIVE/user.cfg`), aggiungendo queste righe e riavviando il client:
+Alternatively, edit `user.cfg` in the game channel folder (for example `…/StarCitizen/LIVE/user.cfg`), add these lines and restart the client:
 
 ```text
 server.game.telemetry.enabled = 1
@@ -41,31 +43,31 @@ server.game.telemetry.trigger.actions.enabled = 1
 server.game.telemetry.debug.displayinfo = 1
 ```
 
-Lascia `grpc.client.server.external` al valore predefinito `0`: il servizio deve restare in ascolto solo su `127.0.0.1:2942`. Non serve esporlo sulla rete.
+Leave `grpc.client.server.external` at its default `0`: the service must stay on `127.0.0.1:2942` only. Do not expose it on the network.
 
-Se la cartella del gioco è in un prefix Wine/Proton, `user.cfg` va nella stessa cartella del canale (accanto a `StarCitizen.exe`). L'Host Linux nativo raggiunge comunque il servizio su `127.0.0.1:2942` senza port forwarding.
+If the game folder is inside a Wine/Proton prefix, `user.cfg` goes in the same channel folder (next to `StarCitizen.exe`). The native Linux Host still reaches the service on `127.0.0.1:2942` without port forwarding.
 
-## 2. Installa e avvia l'Host
+## 2. Install and start the Host
 
 ### Windows 10/11
 
-1. Scarica `starpanels-host-windows-x64.exe` dalla release e mettilo in una cartella a piacere (per esempio `Documenti\StarPanels\`).
-2. Avvia **Star Citizen** e carica una partita, così il servizio telemetry del gioco è attivo.
-3. Apri PowerShell nella cartella del file ed eseguilo:
+1. Download `starpanels-host-windows-x64.exe` from the release and put it in any folder (for example `Documents\StarPanels\`).
+2. Start **Star Citizen** and load into a session so the telemetry service is running.
+3. Open PowerShell in the file's folder and run:
 
    ```powershell
    .\starpanels-host-windows-x64.exe
    ```
 
-4. Al primo avvio Windows Defender Firewall può chiedere l'autorizzazione: consenti l'accesso solo su **reti private**. La porta usata è TCP `4747` (modificabile con `--port`).
-5. Se Windows mostra l'avviso SmartScreen è perché l'eseguibile non è firmato con un certificato commerciale: scegli **Ulteriori informazioni → Esegui comunque** solo se hai scaricato il file da questa release GitHub.
-6. Apri nel browser **http://127.0.0.1:4780**.
-7. Nella scheda **Gioco** incolla la passphrase copiata da Star Citizen e premi **Connetti al gioco**. Quando lo stato diventa **Collegata · dati in arrivo** l'Host sta ricevendo la telemetria.
-8. Lascia aperta la finestra dell'Host mentre giochi (Ctrl+C per uscire).
+4. On first launch Windows Defender Firewall may ask for permission: allow access on **private networks** only. The default port is TCP `4747` (change with `--port`).
+5. Windows SmartScreen may warn because the executable is not signed with a commercial certificate: choose **More info → Run anyway** only if you downloaded the file from this GitHub release.
+6. Open **http://127.0.0.1:4780** in a browser.
+7. In the **Game** card, paste the passphrase copied from Star Citizen and press **Connect to game**. When the status becomes **Connected · data streaming**, the Host is receiving telemetry.
+8. Leave the Host window open while playing (Ctrl+C to exit).
 
 ### Linux
 
-1. Scarica `starpanels-host-linux-x64`, rendilo eseguibile e spostalo dove preferisci:
+1. Download `starpanels-host-linux-x64`, make it executable and move it where you prefer:
 
    ```bash
    chmod +x starpanels-host-linux-x64
@@ -73,39 +75,39 @@ Se la cartella del gioco è in un prefix Wine/Proton, `user.cfg` va nella stessa
    mv starpanels-host-linux-x64 ~/.local/bin/starpanels-host
    ```
 
-2. Avvia Star Citizen (nativo o via Wine/Proton) e carica una partita.
-3. Avvia l'Host:
+2. Start Star Citizen (native or via Wine/Proton) and load into a session.
+3. Start the Host:
 
    ```bash
    starpanels-host
    ```
 
-   Se `~/.local/bin` non è nel `PATH`, usa `~/.local/bin/starpanels-host`.
-4. Se hai un firewall attivo, apri la porta TCP `4747` solo sulla rete locale. Esempi:
+   If `~/.local/bin` is not in `PATH`, run `~/.local/bin/starpanels-host`.
+4. If a firewall is active, allow TCP port `4747` on the local network only. Examples:
 
    ```bash
    # ufw (Ubuntu/Mint/Pop!_OS)
    sudo ufw allow from 192.168.0.0/16 to any port 4747 proto tcp comment 'StarPanels tablet'
-   # firewalld (Fedora/CachyOS/Arch con firewalld)
+   # firewalld (Fedora/CachyOS/Arch with firewalld)
    sudo firewall-cmd --permanent --add-port=4747/tcp && sudo firewall-cmd --reload
    ```
 
-5. Apri **http://127.0.0.1:4780** nel browser, incolla la passphrase nella scheda **Gioco** e premi **Connetti al gioco**.
-6. Lascia il processo in esecuzione mentre giochi.
+5. Open **http://127.0.0.1:4780**, paste the passphrase in the **Game** card and press **Connect to game**.
+6. Leave the process running while playing.
 
-### Opzioni utili dell'Host
+### Useful Host options
 
 ```text
---demo                       nave dimostrativa: nessun gioco o passphrase richiesti
---advertise-host <IP>        IP del PC inserito nel QR di abbinamento
---port <PORTA>               porta WSS per il tablet (default 4747)
---admin-port <PORTA>         porta del pannello admin locale (default 4780, solo 127.0.0.1)
---game-addr <HOST:PORTA>     endpoint gRPC del gioco (default 127.0.0.1:2942)
---data-dir <CARTELLA>        configurazione, certificato TLS e abbinamenti
---read-only                  blocca tutti i comandi del tablet (solo monitoraggio)
+--demo                       demo ship: no game or passphrase required
+--advertise-host <IP>        PC address placed in the pairing QR code
+--port <PORT>                tablet WSS port (default 4747)
+--admin-port <PORT>          local admin port (default 4780, 127.0.0.1 only)
+--game-addr <HOST:PORT>      game gRPC endpoint (default 127.0.0.1:2942)
+--data-dir <DIR>             configuration, TLS certificate and pairings
+--read-only                  reject every tablet command (monitoring only)
 ```
 
-Per provare tutto senza avviare Star Citizen:
+To try everything without starting Star Citizen:
 
 ```bash
 # Windows
@@ -114,78 +116,84 @@ Per provare tutto senza avviare Star Citizen:
 starpanels-host --demo
 ```
 
-In demo il pannello admin mostra “Modalità demo” e non chiede la passphrase.
+In demo mode the admin panel shows “Demo mode” and does not ask for a passphrase.
 
-## 3. Installa l'app sul tablet Android
+### Language
 
-Puoi installare l'APK in due modi.
+The Host and its admin dashboard are **English by default** and switch to **Italian** when the operating system is Italian. On Linux the usual `LANG`/`LC_ALL` locale variables are honoured (for example `LANG=en_US.UTF-8 starpanels-host` or `LANG=it_IT.UTF-8 starpanels-host`).
 
-### Con ADB (consigliato per sviluppatori)
+## 3. Install the app on the Android tablet
 
-1. Sul tablet abilita **Opzioni sviluppatore → Debug USB** e collegalo al PC.
-2. Verifica che sia riconosciuto e installa:
+You can install the APK in two ways.
+
+### With ADB (recommended for developers)
+
+1. On the tablet enable **Developer options → USB debugging** and connect it to the PC.
+2. Check that it is detected and install:
 
    ```bash
    adb devices
-   adb install -r StarPanels-android-0.1.0-debug.apk
+   adb install -r StarPanels-android-0.1.1-debug.apk
    ```
 
-3. Apri **StarPanels** sul tablet.
+3. Open **StarPanels** on the tablet.
 
-### Senza PC (download diretto sul tablet)
+### Without a PC (direct download on the tablet)
 
-1. Apri la pagina della release dal browser del tablet e scarica `StarPanels-android-0.1.0-debug.apk`.
-2. Quando Android chiede di consentire l'installazione di app da questa origine, abilitalo per il browser o il file manager e completa l'installazione.
-3. Apri **StarPanels**.
+1. Open the release page in the tablet browser and download `StarPanels-android-0.1.1-debug.apk`.
+2. When Android asks to allow installing apps from this source, allow it for the browser or file manager and finish the installation.
+3. Open **StarPanels**.
 
-> L'APK della prima alpha è firmato con la chiave di debug di Android e pesa circa 59 MB. Va bene per installazione manuale e test; aggiornamenti futuri con una chiave di firma diversa potrebbero richiedere la disinstallazione della versione precedente.
+> The first-alpha APK is signed with the Android debug key and is about 59 MB. It is suitable for manual installation and testing; future updates signed with a different key may require uninstalling the previous version.
+>
+> The app is **English by default** and opens in **Italian** when the tablet operating system is Italian (Android 13+ per-app language preferences are also honoured).
 
-Al primo avvio Android chiede il permesso **Notifiche**: serve per la notifica persistente del monitoraggio e per gli allarmi in background. La fotocamera viene chiesta solo quando tocchi “Scansiona il QR”.
+On first launch Android asks for **Notifications** permission: it is used for the persistent monitoring notification and for background alarms. Camera permission is requested only when you tap **Scan the Host QR code**.
 
-## 4. Abbina il tablet all'Host
+## 4. Pair the tablet with the Host
 
-1. Assicurati che PC e tablet siano sulla stessa rete Wi-Fi/LAN (evita reti ospiti con isolamento client).
-2. Sul PC apri **http://127.0.0.1:4780**: nella scheda **Abbina un tablet** trovi QR, codice di abbinamento e link.
-3. Controlla che l'indirizzo mostrato accanto al QR (`--advertise-host`) sia l'IP LAN del PC. Se non lo è, riavvia l'Host con l'indirizzo corretto:
+1. Make sure the PC and tablet are on the same Wi-Fi/LAN (avoid guest networks with client isolation).
+2. On the PC open **http://127.0.0.1:4780**: the **Pair a tablet** card shows the QR code, pairing code and link.
+3. Check that the address shown next to the QR code (`--advertise-host`) is the PC's LAN IP. If not, restart the Host with the right address:
 
    ```bash
    starpanels-host --advertise-host 192.168.1.50
    ```
 
-   Puoi anche usare il link di abbinamento e incollarlo nell'app: l'IP è contenuto nel link.
-4. Sul tablet, nella schermata di abbinamento:
-   - tocca **Scansiona il QR dell'Host** e inquadra il QR sullo schermo del PC; oppure
-   - copia il **link di abbinamento** dal pannello admin e incollalo nell'app, poi tocca **Associa**.
-5. L'app salva l'abbinamento (host, porta, impronta TLS, token del dispositivo) e apre la console. Da quel momento si riconnette da sola all'avvio.
+   You can also use the pairing link and paste it into the app: the IP is included in the link.
+4. On the tablet pairing screen:
+   - tap **Scan the Host QR code** and frame the QR code on the PC screen; or
+   - copy the **pairing link** from the admin panel, paste it into the app, then tap **Pair**.
+5. The app stores the pairing (host, port, TLS fingerprint, device token) and opens the console. From then on it reconnects automatically at startup.
 
-Se il tablet non si collega:
+If the tablet does not connect:
 
-- controlla che l'IP nel QR/link sia raggiungibile dal tablet (`http://<IP>:4747` non deve necessariamente mostrare una pagina, ma la porta deve essere aperta);
-- apri la porta TCP 4747 nel firewall del PC sulla rete privata;
-- verifica che la Wi-Fi non isoli i client;
-- rigenera il QR dal pannello admin con **Nuovo codice di abbinamento** se il codice è stato ruotato.
+- check that the IP in the QR/link is reachable from the tablet (opening `http://<IP>:4747` in a browser does not need to show a page, but the port must be open);
+- allow inbound TCP port 4747 in the PC firewall on the private network;
+- check that Wi-Fi client isolation is disabled;
+- regenerate the QR code from the admin panel with **New pairing code** if the code was rotated.
 
-## 5. Primo utilizzo della console
+## 5. First use of the console
 
-- In alto trovi lo stato del collegamento: **LIVE** (dati reali), **DEMO** (nave dimostrativa), **NON COLLEGATO** / **IN ATTESA** (gioco non collegato o dati non aggiornati), **LINK PERSO** (tablet non raggiunge l'Host).
-- Nella schermata **Volo** trovi strumenti, carburanti, scudi/scafo, quantum, sistemi e i pulsanti **FLIGHT READY** e **ACCENDI / SPEGNI NAVE**.
-- **Sistemi** contiene alimentazione, gruppi di bordo e toggle IFCS.
-- **Armi** mostra armi, contromisure e configurazione mirino (fuoco e lancio contromisure non sono esposti dall'API del gioco).
-- **Quantum** mostra stato, target, ETA, distanza e modalità; **Utilità** luci, carrello, porte, radar/ATC/hail e comandi di emergenza con pressione prolungata; **Log** registro allarmi ed editor delle regole.
-- Se un pulsante è grigio, può dipendere da: Host in **Solo lettura**, gioco non collegato, dato di stato assente, azione non presente nell'allowlist del sedile/nave, oppure comando in corso. L'app non cambia mai un toggle senza conferma della telemetria.
-- Gli allarmi si riconoscono con **ACK / Riconosci** e si silenziano per 2 minuti con **Silenzia 2 min**; le soglie si modificano da **Log** e vengono salvate dall'Host.
+- The top bar shows the link state: **LIVE** (real data), **DEMO** (demo ship), **NOT CONNECTED** / **WAITING** (game not connected or stale data), **LINK LOST** (tablet cannot reach the Host).
+- **Flight** shows instruments, fuel, shields/hull, quantum, systems and the **FLIGHT READY** and **POWER ON/OFF SHIP** buttons.
+- **Systems** contains power groups, onboard systems and IFCS toggles.
+- **Weapons** shows weapons, countermeasures and sight/fire settings (firing and countermeasure deployment are not exposed by the game API).
+- **Quantum** shows state, target, ETA, distance and modes; **Utility** contains lights, landing gear, doors, radar/ATC/hail and emergency commands with press-and-hold; **Log** is the alarm log and rule editor.
+- If a button is greyed out, it may be because: the Host is in **Read only** mode, the game is not connected, state data is missing, the action is not in the current seat/ship allowlist, or a command is in progress. The app never flips a toggle without telemetry confirmation.
+- Alarms are acknowledged with **ACK / Acknowledge** and snoozed for 2 minutes with **Snooze 2 min**; thresholds are edited from **Log** and saved by the Host.
 
-## 6. Disinstallazione e aggiornamento
+## 6. Uninstall and update
 
-- **Host:** chiudi il processo (Ctrl+C) e cancella l'eseguibile. La configurazione si trova nella cartella dati utente/starpanels (`--data-dir` per cambiarla) e contiene solo codice di abbinamento, hash dei token, flag solo lettura e regole; non contiene la passphrase.
-- **Tablet:** tieni premuto sull'icona dell'app → **Disinstalla**. In alternativa, dal pannello admin revoca il dispositivo prima di dismetterlo.
-- **Aggiornamento Host:** sostituisci il file eseguibile con quello della nuova release e riavvia. Se la passphrase è cambiata, reinseriscila nel pannello admin.
-- **Aggiornamento app:** `adb install -r` con lo stesso APK di origine (stessa chiave di firma) conserva l'abbinamento; in caso di chiave diversa disinstalla e riabbina.
-- **Revoca di un tablet:** pannello admin → **Dispositivi abbinati** → **Revoca**; il tablet perde il token e torna alla schermata di abbinamento.
+- **Host:** stop the process (Ctrl+C) and delete the executable. Configuration lives in the user data directory/starpanels (`--data-dir` to change it) and contains only pairing code, token hashes, read-only flag and rules; it does not contain the passphrase.
+- **Tablet:** long-press the app icon → **Uninstall**. Alternatively revoke the device from the admin panel before disposing of it.
+- **Host update:** replace the executable with the new release and restart. If the passphrase changed, re-enter it in the admin panel.
+- **App update:** `adb install -r` with an APK signed by the same key keeps the pairing; if the signing key differs, uninstall and pair again.
+- **Revoke a tablet:** admin panel → **Paired devices** → **Revoke**; the tablet loses its token and returns to the pairing screen.
 
-## 7. Compilare dai sorgenti (facoltativo)
+## 7. Build from source (optional)
 
-Servono Rust stable recente e `protoc` per l'Host; JDK 17 e Android SDK 35 per l'app.
+You need recent stable Rust and `protoc` for the Host; JDK 17 and Android SDK 35 for the app.
 
 ```bash
 # Host Linux
@@ -194,36 +202,36 @@ cargo test --lib
 cargo build --release
 ./target/release/starpanels-host
 
-# Host Windows (PowerShell con toolchain MSVC e protoc nel PATH)
+# Host Windows (PowerShell with MSVC toolchain and protoc in PATH)
 cd host
 cargo build --release
 .\target\release\starpanels-host.exe
 
-# App Android
+# Android app
 cd app
-export JAVA_HOME=/usr/lib/jvm/java-17-openjdk   # o JDK 17 equivalente
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk   # or an equivalent JDK 17
 ./gradlew assembleDebug
 adb install -r build/outputs/apk/debug/StarPanels-debug.apk
 ```
 
-I binari Host per Windows e Linux vengono anche compilati automaticamente dai workflow GitHub Actions in `.github/workflows/build.yml` a ogni push. Maggiori dettagli su architettura, protocollo e allarmi in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/ALERTS.md](docs/ALERTS.md).
+Windows and Linux Host binaries are also built automatically by the GitHub Actions workflow in `.github/workflows/build.yml` on every push. More details on architecture, protocol and alarms are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/ALERTS.md](docs/ALERTS.md).
 
-## Verifica dei file scaricati
+## Verifying downloaded files
 
-Ogni release include `SHA256SUMS.txt`. Su Linux:
+Each release includes `SHA256SUMS.txt`. On Linux:
 
 ```bash
 sha256sum -c SHA256SUMS.txt
 ```
 
-Su Windows (PowerShell):
+On Windows (PowerShell):
 
 ```powershell
 Get-FileHash .\starpanels-host-windows-x64.exe -Algorithm SHA256
 ```
 
-Confronta l'impronta con quella in `SHA256SUMS.txt`.
+Compare the hash with the one in `SHA256SUMS.txt`.
 
-## Note su licenza e marchi
+## Licence and trademarks
 
-StarPanels è un progetto indipendente e non ufficiale, non approvato né supportato da Roberts Space Industries o Cloud Imperium Games. Il codice è distribuito sotto Star Citizen Developer Terms and Licence (`LICENSE`): uso gratuito e non commerciale per progetti Star Citizen. Vedi [NOTICE.md](NOTICE.md) e [LICENSE](LICENSE).
+StarPanels is an independent, unofficial project, not approved or supported by Roberts Space Industries or Cloud Imperium Games. Code is distributed under the Star Citizen Developer Terms and Licence (`LICENSE`): free, non-commercial use for Star Citizen projects. See [NOTICE.md](NOTICE.md) and [LICENSE](LICENSE).

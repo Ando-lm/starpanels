@@ -1,5 +1,7 @@
 package gg.starpanels.app.alerts
 
+import gg.starpanels.app.ui.t
+
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
@@ -98,7 +100,7 @@ class AlertNotifier(context: Context) {
             rule.severity == "critical" -> "critical"
             else -> "warning"
         }
-        fire(rule.notify, severity, sampleTitle, "Anteprima. ${rule.title}")
+        fire(rule.notify, severity, sampleTitle, t("Preview. %s", rule.title))
     }
 
     private fun fire(notify: NotifyConfig, severity: String, title: String, speech: String) {

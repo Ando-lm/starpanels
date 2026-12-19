@@ -1,5 +1,6 @@
 package gg.starpanels.app.ui.screens
 
+import gg.starpanels.app.ui.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,8 +64,8 @@ fun QuantumScreen(state: UiState, onCommand: (String, Int?) -> Unit, modifier: M
     val ship = snap?.ship
     if (snap == null || ship == null) {
         EmptyTelemetryPanel(
-            title = "Quantum non disponibile",
-            detail = "Lo stato del drive quantico e del viaggio arrivano dalla nave quando il gioco li espone.",
+            title = t("Quantum unavailable"),
+            detail = t("Quantum drive and travel state come from the ship when the game exposes them."),
             modifier = modifier,
         )
         return
@@ -132,33 +133,33 @@ private fun QuantumMainCard(
             Spacer(Modifier.height(10.dp))
             Text(
                 text = when (qState) {
-                    "ALIGNING" -> "ALLINEAMENTO"
-                    "TRAVELING" -> "IN VIAGGIO"
+                    "ALIGNING" -> t("ALIGNMENT")
+                    "TRAVELING" -> t("TRAVELLING")
                     else -> quantumStateLabel(qState)
                 },
                 style = AvType.number.copy(fontSize = 62.sp, lineHeight = 58.sp, letterSpacing = 1.5.sp, color = if (qState == null) Av.Dim else Av.Text),
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                qt?.destination?.let { "Target attuale: $it" } ?: "Nessun target selezionato. La destinazione si sceglie dalla mappa quantica del gioco.",
+                qt?.destination?.let { t("Current target: %s", it) } ?: t("No target selected. The destination is chosen on the game's quantum map."),
                 style = AvType.body.copy(fontSize = 11.5.sp, color = if (qt?.destination != null) Av.Ok else Av.Muted, lineHeight = 15.sp),
                 maxLines = 2,
             )
             Spacer(Modifier.height(18.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                QuantumMetric("Destinazione", qt?.destination ?: EM_DASH, Modifier.weight(1.3f))
+                QuantumMetric(t("Destination"), qt?.destination ?: EM_DASH, Modifier.weight(1.3f))
                 QuantumMetric("ETA", eta(qt?.etaSeconds), Modifier.weight(0.8f))
-                QuantumMetric("Distanza", distance(qt?.remainingDistanceM), Modifier.weight(0.95f))
+                QuantumMetric(t("Distance"), distance(qt?.remainingDistanceM), Modifier.weight(0.95f))
             }
             Spacer(Modifier.height(18.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 ProgressBlock("Spool", spool, Modifier.weight(1f))
-                ProgressBlock("Calibrazione", calib, Modifier.weight(1f))
+                ProgressBlock(t("Calibration"), calib, Modifier.weight(1f))
             }
             Spacer(Modifier.height(18.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Eyebrow("Carburante quantico")
+                    Eyebrow(t("Quantum fuel"))
                     Spacer(Modifier.width(10.dp))
                     Text(
                         ratioPercent(qtFuel),
@@ -171,7 +172,7 @@ private fun QuantumMainCard(
                     )
                 }
                 Text(
-                    "attenzione ≤ ${percentInt(qtWarn)}% · critico ≤ ${percentInt(qtCrit)}%",
+                    t("warning ≤ %d%% · critical ≤ %d%%", percentInt(qtWarn), percentInt(qtCrit)),
                     style = AvType.mono.copy(fontSize = 8.2.sp, color = Av.Dim),
                     maxLines = 1,
                 )
@@ -192,7 +193,7 @@ private fun QuantumMainCard(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (active) {
                     AvButton(
-                        text = if (ctx.pending(toggleAction)) "Invio…" else "Annulla QT",
+                        text = if (ctx.pending(toggleAction)) t("Sending…") else t("Cancel QT"),
                         onClick = { onCommand(toggleAction, null) },
                         modifier = Modifier.weight(1f),
                         tone = BtnTone.WARN,
@@ -201,7 +202,7 @@ private fun QuantumMainCard(
                     )
                 } else {
                     AvButton(
-                        text = if (ctx.pending(toggleAction)) "Invio…" else "Ingaggia QT",
+                        text = if (ctx.pending(toggleAction)) t("Sending…") else t("Engage QT"),
                         onClick = { onCommand(toggleAction, null) },
                         modifier = Modifier.weight(1f),
                         tone = BtnTone.OK_OUTLINE,
@@ -212,7 +213,7 @@ private fun QuantumMainCard(
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                "L'ingaggio usa l'azione allowlisted del drive; lo stato mostrato è sempre quello confermato dalla telemetria.",
+                t("Engagement uses the allowlisted drive action; the displayed state is always the one confirmed by telemetry."),
                 style = AvType.mono.copy(fontSize = 8.0.sp, color = Av.Dim, lineHeight = 11.sp),
                 maxLines = 2,
             )
@@ -271,11 +272,11 @@ private fun MasterModeCard(
                 Chip(masterModeLabel(masterMode), tone = if (masterMode == "NAVIGATION") AvTone.INFO else AvTone.OK, dot = true)
             }
             Spacer(Modifier.height(4.dp))
-            Text("SCM per il volo ravvicinato, NAV per navigazione e quantum.", style = AvType.body.copy(fontSize = 9.8.sp, color = Av.Dim, lineHeight = 13.sp), maxLines = 2)
+            Text(t("SCM for close-quarters flight, NAV for navigation and quantum."), style = AvType.body.copy(fontSize = 9.8.sp, color = Av.Dim, lineHeight = 13.sp), maxLines = 2)
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AvButton(
-                    text = if (ctx.pending(scmAction)) "Invio…" else "SCM",
+                    text = if (ctx.pending(scmAction)) t("Sending…") else "SCM",
                     onClick = { onCommand(scmAction, null) },
                     modifier = Modifier.weight(1f),
                     tone = if (masterMode == "SCM") BtnTone.OK_OUTLINE else BtnTone.GHOST,
@@ -283,7 +284,7 @@ private fun MasterModeCard(
                     enabled = masterMode != "SCM" && ctx.enabled(scmAction),
                 )
                 AvButton(
-                    text = if (ctx.pending(navAction)) "Invio…" else "NAV",
+                    text = if (ctx.pending(navAction)) t("Sending…") else "NAV",
                     onClick = { onCommand(navAction, null) },
                     modifier = Modifier.weight(1f),
                     tone = if (masterMode == "NAVIGATION") BtnTone.OK_OUTLINE else BtnTone.GHOST,
@@ -305,7 +306,7 @@ private fun OperatorModeCard(
     modifier: Modifier = Modifier,
 ) {
     val options = listOf(
-        OperatorModeOption("Volo", "FLIGHT", "v_set_flight_mode"),
+        OperatorModeOption(t("Flight"), "FLIGHT", "v_set_flight_mode"),
         OperatorModeOption("Quantum", "QUANTUM_NAVIGATION", "v_set_quantum_mode"),
         OperatorModeOption("Combat", "COMBAT", "v_set_guns_mode"),
         OperatorModeOption("Mining", "MINING", "v_set_mining_mode"),
@@ -319,7 +320,7 @@ private fun OperatorModeCard(
     Panel(modifier = modifier, padding = PaddingValues(horizontal = 14.dp, vertical = 11.dp)) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Eyebrow("Modalità operatore")
+                Eyebrow(t("Operator mode"))
                 Chip(operatorModeLabel(operatorMode), tone = AvTone.NEUTRAL, dot = true)
             }
             Spacer(Modifier.height(7.dp))
@@ -343,7 +344,7 @@ private fun OperatorModeCard(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(
-                                    if (pending) "Invio…" else option.label.uppercase(),
+                                    if (pending) t("Sending…") else option.label.uppercase(),
                                     style = AvType.button.copy(
                                         fontSize = 8.5.sp,
                                         letterSpacing = 0.9.sp,
@@ -373,12 +374,12 @@ private fun QuantumApiNote(modifier: Modifier = Modifier) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Info, contentDescription = null, tint = Av.Info, modifier = Modifier.size(15.dp))
                 Spacer(Modifier.width(7.dp))
-                Eyebrow("Cosa non espone l'API", color = Av.Info)
+                Eyebrow(t("What the API does not expose"), color = Av.Info)
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                "Nessuna pianificazione rotta e nessuna selezione del target: destinazione, ETA e distanza arrivano solo mentre il drive sta allineando o viaggia. " +
-                    "L'autonomia non è calcolabile dall'API: il carburante QT resta una soglia percentuale.",
+                t("No route planning and no target selection: destination, ETA and distance only arrive while the drive is aligning or travelling. ") +
+                    t("Range cannot be computed from the API: QT fuel remains a percentage threshold."),
                 style = AvType.body.copy(fontSize = 9.9.sp, lineHeight = 13.6.sp, color = Av.Text2),
                 maxLines = 5,
                 overflow = TextOverflow.Ellipsis,

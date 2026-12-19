@@ -413,7 +413,7 @@ impl DemoState {
         } else {
             (
                 "UNKNOWN_ACTION".to_owned(),
-                Some(format!("Azione non disponibile nella demo: {action}")),
+                Some(crate::lfmt!("Action not available in the demo: {}", "Azione non disponibile nella demo: {}", action)),
             )
         }
     }

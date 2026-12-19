@@ -92,7 +92,7 @@ pub async fn run_engine(
     let mut gate = ActionGate::new();
 
     let current_actions = if demo { demo_actions.clone() } else { live.actions.clone() };
-    let mut latest_catalog = Catalog::new(current_actions, alert_engine.rules().to_vec());
+    let mut latest_catalog = Catalog::new(current_actions, crate::rules::localized_rules(alert_engine.rules()));
     let mut latest_catalog_json = catalog_json(&latest_catalog);
     let mut latest_snapshot_json: Option<String> = None;
     let mut seq: u64 = 0;
@@ -226,7 +226,7 @@ pub async fn run_engine(
                                 let after_rejection = live.last_rejected;
                                 live.last_rejected = false;
                                 live.phase = "connecting".to_owned();
-                                live.detail = Some("Connessione al gioco in corso…".to_owned());
+                                live.detail = Some(crate::i18n::t("Connecting to the game…", "Connessione al gioco in corso…").to_owned());
                                 live.session = Some(start_session(
                                     game_addr.clone(),
                                     parsed,
@@ -237,11 +237,11 @@ pub async fn run_engine(
                             }
                             Ok(None) => {
                                 live.phase = "awaiting_passphrase".to_owned();
-                                live.detail = Some("Inserisci la passphrase copiata dalle opzioni del gioco.".to_owned());
+                                live.detail = Some(crate::i18n::t("Enter the passphrase copied from the game options.", "Inserisci la passphrase copiata dalle opzioni del gioco.").to_owned());
                             }
                             Err(err) => {
                                 live.phase = "awaiting_passphrase".to_owned();
-                                live.detail = Some(format!("Passphrase non valida: {err}"));
+                                live.detail = Some(crate::lfmt!("Invalid passphrase: {}", "Passphrase non valida: {}", err));
                             }
                         }
                     }
@@ -260,7 +260,7 @@ pub async fn run_engine(
                                 &request_id,
                                 &action,
                                 "UNKNOWN_ACTION",
-                                Some("Azione non disponibile in questo contesto"),
+                                Some(crate::i18n::t("Action not available in this context", "Azione non disponibile in questo contesto")),
                             ));
                             continue;
                         };
@@ -271,7 +271,7 @@ pub async fn run_engine(
                                         &request_id,
                                         &action,
                                         "HOLD_NOT_ALLOWED",
-                                        Some("Questa azione non supporta una pressione prolungata"),
+                                        Some(crate::i18n::t("This action does not support a long press", "Questa azione non supporta una pressione prolungata")),
                                     ));
                                     continue;
                                 }
@@ -284,7 +284,7 @@ pub async fn run_engine(
                                 &request_id,
                                 &action,
                                 "READ_ONLY",
-                                Some("Host in modalità solo lettura"),
+                                Some(crate::i18n::t("Host in read-only mode", "Host in modalità solo lettura")),
                             ));
                             continue;
                         }
@@ -293,7 +293,7 @@ pub async fn run_engine(
                                 &request_id,
                                 &action,
                                 "RATE_LIMITED",
-                                Some("Attendi 200 ms prima di ripetere la stessa azione"),
+                                Some(crate::i18n::t("Wait 200 ms before repeating the same action", "Attendi 200 ms prima di ripetere la stessa azione")),
                             ));
                             continue;
                         }
@@ -310,7 +310,7 @@ pub async fn run_engine(
                                     tokio::spawn(async move {
                                         let (status, message) = match trigger_game_action(&link, &action_for_task, normalized_hold).await {
                                             Ok(st) => (normalize_trigger_status(st), None),
-                                            Err(err) => ("FAILED".to_owned(), Some(format!("Errore RPC con il gioco: {err}"))),
+                                            Err(err) => ("FAILED".to_owned(), Some(crate::lfmt!("Game RPC error: {}", "Errore RPC con il gioco: {}", err))),
                                         };
                                         let _ = tx.send(EngineEvent::CommandFinished {
                                             request_id: request_for_task,
@@ -325,7 +325,7 @@ pub async fn run_engine(
                                         &request_id,
                                         &action,
                                         "NOT_CONNECTED",
-                                        Some("Gioco non collegato: comando non inviato"),
+                                        Some(crate::i18n::t("Game not connected: command not sent", "Gioco non collegato: comando non inviato")),
                                     ));
                                 }
                             }
@@ -367,7 +367,7 @@ pub async fn run_engine(
                             "unauthenticated" => {
                                 live.phase = "unauthenticated".to_owned();
                                 live.last_rejected = true;
-                                live.last_error = Some("Passphrase rifiutata dal gioco".to_owned());
+                                live.last_error = Some(crate::i18n::t("Passphrase refused by the game", "Passphrase rifiutata dal gioco").to_owned());
                                 live.detail = None;
                                 live.link = None;
                             }
@@ -380,7 +380,7 @@ pub async fn run_engine(
                             "connecting" => {
                                 if live.phase != "unauthenticated" {
                                     live.phase = "connecting".to_owned();
-                                    live.detail = Some("Connessione al gioco in corso…".to_owned());
+                                    live.detail = Some(crate::i18n::t("Connecting to the game…", "Connessione al gioco in corso…").to_owned());
                                 }
                             }
                             _ => {
@@ -391,7 +391,7 @@ pub async fn run_engine(
                                         let short: String = err.chars().take(240).collect();
                                         live.last_error = Some(short);
                                     }
-                                    live.detail = Some("Gioco non raggiungibile o stream interrotto".to_owned());
+                                    live.detail = Some(crate::i18n::t("Game unreachable or stream interrupted", "Gioco non raggiungibile o stream interrotto").to_owned());
                                 }
                             }
                         }
@@ -422,7 +422,7 @@ fn rebuild_catalog(
     actions: &[ActionInfo],
     rules: &[RuleConfig],
 ) {
-    *latest_catalog = Catalog::new(actions.to_vec(), rules.to_vec());
+    *latest_catalog = Catalog::new(actions.to_vec(), crate::rules::localized_rules(rules));
     *latest_catalog_json = catalog_json(latest_catalog);
     shared.broadcast_text(latest_catalog_json);
 }
@@ -435,22 +435,38 @@ fn alert_counts(alerts: &AlertsInfo) -> (usize, usize, usize) {
 }
 
 fn stale_reason(live: &LiveState, _age_ms: u64, game_addr: &str) -> String {
+    let refused = crate::i18n::t(
+        "Passphrase refused · enter it again in the Host",
+        "Passphrase rifiutata · inseriscila di nuovo nell'Host",
+    );
     if live.session.is_none() {
         if live.phase == "unauthenticated" || live.last_rejected {
-            return "Passphrase rifiutata · inseriscila di nuovo nell'Host".to_owned();
+            return refused.to_owned();
         }
-        return "Gioco non collegato · inserisci la passphrase nell'Host".to_owned();
+        return crate::i18n::t(
+            "Game not connected · enter the passphrase in the Host",
+            "Gioco non collegato · inserisci la passphrase nell'Host",
+        )
+        .to_owned();
     }
     match live.phase.as_str() {
-        "unauthenticated" => "Passphrase rifiutata · inseriscila di nuovo nell'Host".to_owned(),
-        "connecting" => "Connessione al gioco in corso…".to_owned(),
-        "disconnected" => format!(
-            "Gioco non raggiungibile su {game_addr} · avvia Star Citizen e abilita Game Telemetry"
+        "unauthenticated" => refused.to_owned(),
+        "connecting" => crate::i18n::t("Connecting to the game…", "Connessione al gioco in corso…").to_owned(),
+        "disconnected" => crate::lfmt!(
+            "Game unreachable at {} · start Star Citizen and enable Game Telemetry",
+            "Gioco non raggiungibile su {} · avvia Star Citizen e abilita Game Telemetry",
+            game_addr
         ),
-        "connected" if live.latest_frame.is_some() => {
-            "Dati del gioco non più aggiornati · in attesa di nuovi frame".to_owned()
-        }
-        _ => "In attesa di dati dal gioco · carica una partita".to_owned(),
+        "connected" if live.latest_frame.is_some() => crate::i18n::t(
+            "Game data is no longer fresh · waiting for new frames",
+            "Dati del gioco non più aggiornati · in attesa di nuovi frame",
+        )
+        .to_owned(),
+        _ => crate::i18n::t(
+            "Waiting for game data · load into a session",
+            "In attesa di dati dal gioco · carica una partita",
+        )
+        .to_owned(),
     }
 }
 
