@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>StarPanels — Volo</title>
+<link rel="stylesheet" href="mockups.css">
+</head>
+<body>
+<div class="screen">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 34 34" fill="none">
+          <path d="M17 1.8 31 9.3v15.4L17 32.2 3 24.7V9.3z" fill="rgba(127,231,208,.06)" stroke="rgba(198,222,216,.42)" stroke-width="1"/>
+          <path d="M8.8 21.2 13.8 12.4l3.1 5 3.2-8.2 5.1 12" stroke="#7fe7d0" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M9 25h16" stroke="rgba(198,222,216,.55)" stroke-width="1"/>
+        </svg>
+      </div>
+      <div class="word">STARPANELS<small>FLIGHT CONSOLE</small></div>
+    </div>
+    <div class="top-status">
+      <span class="live"><i class="dot"></i>LIVE · 18 ms</span>
+      <span class="vr"></span>
+      <span class="ship-name">RSI AURORA MR</span>
+      <span class="chip ok"><i class="dot"></i>SCM</span>
+      <span class="chip plain">PILOTA</span>
+    </div>
+    <div class="top-right">
+      <span class="clock">14:32</span>
+      <div class="icon-btn" aria-label="Allarmi">
+        <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+        <span class="count">2</span>
+      </div>
+      <div class="icon-btn" aria-label="Audio attivo">
+        <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      </div>
+      <div class="icon-btn quiet" aria-label="Impostazioni">
+        <svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+      </div>
+    </div>
+  </header>
+
+  <!-- ALERT STACK -->
+  <div class="alerts">
+    <div class="alert crit">
+      <span class="pulse"></span>
+      <span class="glyph"><svg viewBox="0 0 24 24"><path d="M12 3.4 22 20.2H2z"/><path d="M12 9.2v5.5"/><path d="M12 17.2h.01"/></svg></span>
+      <div class="copy">
+        <span class="title">SCUDI DISABILITATI</span>
+        <span class="sub">Generatori spenti · in volo</span>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" type="button">ACK</button>
+        <button class="btn crit" type="button">Riarma scudi</button>
+      </div>
+    </div>
+    <div class="alert warn">
+      <span class="glyph"><svg viewBox="0 0 24 24"><path d="M12 3.4 22 20.2H2z"/><path d="M12 9.2v5.5"/><path d="M12 17.2h.01"/></svg></span>
+      <div class="copy">
+        <span class="title">H2 18%</span>
+        <span class="sub">Carburante in esaurimento · soglia di attenzione 25%</span>
+      </div>
+      <div class="actions">
+        <button class="btn ghost" type="button">ACK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WORKSPACE -->
+  <div class="workspace">
+    <nav class="rail" aria-label="Sezioni">
+      <a class="item active" href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z"/></svg><span>VOLO</span></a>
+      <a class="item" href="#"><svg viewBox="0 0 24 24"><path d="m12 3 9 4.7-9 4.7-9-4.7z"/><path d="m3 12 9 4.7 9-4.7"/><path d="m3 16.4 9 4.7 9-4.7"/></svg><span>SISTEMI</span></a>
+      <a class="item" href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span>ARMI</span></a>
+      <a class="item" href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/><ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-28 12 12)"/><circle cx="20.6" cy="6.6" r="1.3" fill="currentColor" stroke="none"/></svg><span>QUANTUM</span></a>
+      <a class="item" href="#"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>UTILITÀ</span></a>
+      <div class="spacer"></div>
+      <a class="item" href="#"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span>LOG</span><i class="badge">2</i></a>
+      <div class="meta">
+        <div class="bars"><i></i><i></i><i></i><i></i><i></i></div>
+        <span><b>10 Hz</b>stream</span>
+        <span style="margin-top:4px">età dati<br><b>40 ms</b></span>
+      </div>
+    </nav>
+
+    <main class="main">
+      <div style="display:grid;grid-template-columns:minmax(0,1fr) 348px;gap:14px;height:100%;min-height:0">
+
+        <!-- LEFT COLUMN -->
+        <section style="display:flex;flex-direction:column;gap:14px;min-width:0;min-height:0">
+
+          <!-- FLIGHT INSTRUMENTS -->
+          <div class="card tick" style="flex:0 0 178px">
+            <div class="flight-grid">
+              <div class="speed-block">
+                <div class="speed-top">
+                  <span class="eyebrow">Velocità</span>
+                  <span class="kicker">G <b style="color:var(--text-2);font-weight:500">1.2</b></span>
+                </div>
+                <div class="speed-row">
+                  <span class="readout">428</span>
+                  <span class="unit">km/h</span>
+                </div>
+                <div class="speed-ruler">
+                  <div class="ticks"></div>
+                  <div class="needle"></div>
+                  <div class="marks"><span>0</span><span>250</span><span>500</span><span>750</span><span>1000</span></div>
+                </div>
+              </div>
+              <div class="flight-side">
+                <div class="metric">
+                  <span class="eyebrow">Altitudine</span>
+                  <span class="mval">12.4<small>km</small></span>
+                </div>
+                <div class="metric">
+                  <span class="eyebrow">Radar alt</span>
+                  <span class="mval">3.2<small>km</small></span>
+                </div>
+                <div class="metric">
+                  <span class="eyebrow">Prua</span>
+                  <span class="mval">274<em>°</em></span>
+                  <span class="subline"><span class="heading-tape"><i></i><i></i><i></i><i></i><i class="tall"></i><i></i><i></i><i></i><i></i><i></i></span></span>
+                </div>
+                <div class="metric">
+                  <span class="eyebrow">VSI</span>
+                  <span class="mval">+12.0<small>m/s</small></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- FUELS -->
+          <div class="card fuels" style="flex:0 0 134px">
+            <div class="gauge warn">
+              <div class="gauge-head">
+                <div class="gauge-title"><b>H2</b><span>Idrogeno</span></div>
+                <span class="chip warn">Attenzione</span>
+              </div>
+              <div class="gauge-val-row">
+                <span class="gauge-val">18%</span>
+                <span class="gauge-read">soglia 25%<br>critico 10%</span>
+              </div>
+              <div class="segs" aria-hidden="true">
+                <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
+              <div class="gauge-scale"><span>0</span><span class="thr">25</span><span>50</span><span>75</span><span>100</span></div>
+            </div>
+            <div class="gauge">
+              <div class="gauge-head">
+                <div class="gauge-title"><b>QT</b><span>Quantum fuel</span></div>
+                <span class="chip ok">Nominale</span>
+              </div>
+              <div class="gauge-val-row">
+                <span class="gauge-val">64%</span>
+                <span class="gauge-read">spool 0%<br>calib 0%</span>
+              </div>
+              <div class="segs" aria-hidden="true">
+                <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              </div>
+              <div class="gauge-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+            </div>
+            <div class="gauge small">
+              <div class="gauge-head">
+                <div class="gauge-title"><b>Boost</b><span>Riserva</span></div>
+              </div>
+              <div class="gauge-val-row">
+                <span class="gauge-val">84%</span>
+                <span class="gauge-read">pronto</span>
+              </div>
+              <div class="segs" aria-hidden="true">
+                <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i>
+              </div>
+              <div class="gauge-scale"><span>0</span><span>100</span></div>
+            </div>
+          </div>
+
+          <!-- SHIELDS + HULL -->
+          <div class="lower-row">
+            <div class="card tick shield-card off">
+              <div class="card-head">
+                <div class="left"><span class="eyebrow">Scudi</span></div>
+                <div class="right"><span class="chip crit"><i class="dot"></i>OFF</span></div>
+              </div>
+              <div class="shield-body">
+                <svg class="shield-glyph" viewBox="0 0 98 108" fill="none" aria-hidden="true">
+                  <path d="M49 4 88 18v34c0 26-17 41-39 52C27 93 10 78 10 52V18z" fill="rgba(255,100,91,.035)" stroke="rgba(255,100,91,.45)" stroke-width="1.4" stroke-dasharray="4 4"/>
+                  <path d="M49 9v91M15 52h68" stroke="rgba(255,100,91,.24)" stroke-width="1"/>
+                  <path d="M49 24 76 34v18c0 17-10 28-27 37-17-9-27-20-27-37V34z" fill="rgba(8,13,15,.6)" stroke="rgba(198,222,216,.13)" stroke-width="1"/>
+                  <path d="M49 43v16M41 51h16" stroke="rgba(255,100,91,.65)" stroke-width="1.4" stroke-linecap="round"/>
+                  <text x="49" y="84" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="7.5" letter-spacing="1.4" fill="rgba(255,173,167,.75)">NO PWR</text>
+                </svg>
+                <div class="faces" aria-label="Settori scudo">
+                  <div class="face"><span>FRONTE</span><b>—</b></div>
+                  <div class="face"><span>RETRO</span><b>—</b></div>
+                  <div class="face"><span>SX</span><b>—</b></div>
+                  <div class="face"><span>DX</span><b>—</b></div>
+                </div>
+              </div>
+              <div class="shield-note"><i class="dot"></i>Generatori spenti · emettitori spenti</div>
+            </div>
+
+            <div class="card tick hull-card">
+              <div class="card-head">
+                <div class="left"><span class="eyebrow">Scafo</span></div>
+                <div class="right"><span class="chip ok">Integro</span></div>
+              </div>
+              <div class="hull-body">
+                <div class="hull-val-row"><span class="hull-val">100</span><span class="hull-unit">%</span></div>
+                <div class="segs" aria-hidden="true">
+                  <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i>
+                </div>
+                <div class="hull-caption"><span>Nessun danno strutturale</span><span>fonte: vehicle.health</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT COLUMN -->
+        <aside class="col-right">
+
+          <!-- QUANTUM -->
+          <div class="card tick qt-card">
+            <div class="card-head">
+              <div class="left"><span class="eyebrow">Quantum drive</span></div>
+              <div class="right"><span class="chip ok"><i class="dot"></i>Idle</span></div>
+            </div>
+            <div class="qt-main">
+              <div class="qt-state">PRONTO<small>Target non selezionato</small></div>
+              <div class="qt-bars">
+                <div class="qt-bar"><label><span>SPOOL</span><b>0%</b></label><div class="track"><i></i></div></div>
+                <div class="qt-bar"><label><span>CALIB</span><b>0%</b></label><div class="track"><i></i></div></div>
+              </div>
+            </div>
+            <div class="qt-dest"><span>Destinazione <b>—</b></span><span>ETA <b>—</b></span><span>Distanza <b>—</b></span></div>
+            <div class="qt-actions">
+              <button class="btn ghost narrow" type="button">NAV</button>
+              <button class="btn dim" type="button" title="Richiede un target selezionato in gioco">Ingaggia QT</button>
+            </div>
+          </div>
+
+          <!-- SYSTEMS -->
+          <div class="card tick systems-card">
+            <div class="card-head">
+              <div class="left"><span class="eyebrow">Sistemi</span></div>
+              <div class="right"><span class="kicker">stato live</span></div>
+            </div>
+            <div class="sys-list">
+              <div class="sys-row">
+                <div class="sys-name crit"><b>Scudi</b><span>generatori + emettitori</span></div>
+                <div class="sys-toggle crit">
+                  <em>OFF</em>
+                  <span class="switch off"><i></i></span>
+                </div>
+              </div>
+              <div class="sys-row">
+                <div class="sys-name"><b>Armi</b><span>gruppo armi</span></div>
+                <div class="sys-toggle off">
+                  <em>OFF</em>
+                  <span class="switch off"><i></i></span>
+                </div>
+              </div>
+              <div class="sys-row">
+                <div class="sys-name"><b>Motori</b><span>propulsori</span></div>
+                <div class="sys-toggle">
+                  <em>ON</em>
+                  <span class="switch on"><i></i></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- QUICK COMMANDS -->
+          <div class="card quick-card">
+            <div class="card-head">
+              <div class="left"><span class="eyebrow">Comandi rapidi</span></div>
+              <div class="right"><span class="kicker">tocca per inviare</span></div>
+            </div>
+            <div class="quick-grid">
+              <div class="qbtn">
+                <div class="qtxt"><b>Carrello</b><span>RITRATTO</span></div>
+                <svg viewBox="0 0 24 24"><path d="M5 17h14M7 17v3M17 17v3M12 4v8M8.5 7.5 12 4l3.5 3.5"/></svg>
+              </div>
+              <div class="qbtn live">
+                <div class="qtxt"><b>Luci</b><span>ON</span></div>
+                <svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M8.5 14.5A6 6 0 1 1 15.5 14.5c-.9.8-1.5 1.5-1.5 2.5h-4c0-1-.6-1.7-1.5-2.5z"/></svg>
+              </div>
+              <div class="qbtn">
+                <div class="qtxt"><b>Ping radar</b><span>0,5 s</span></div>
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 16.2a6 6 0 0 0 0-8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 19.1a10 10 0 0 0 0-14.2"/></svg>
+              </div>
+              <div class="qbtn">
+                <div class="qtxt"><b>ATC</b><span>RICHIESTA</span></div>
+                <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 16 0"/><rect x="3" y="12" width="4" height="6" rx="1.4"/><rect x="17" y="12" width="4" height="6" rx="1.4"/><path d="M19 18v1a2 2 0 0 1-2 2h-4"/></svg>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

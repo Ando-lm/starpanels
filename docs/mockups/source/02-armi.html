@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>StarPanels — Armi</title>
+<link rel="stylesheet" href="mockups.css">
+</head>
+<body>
+<div class="screen">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg viewBox="0 0 34 34" fill="none">
+          <path d="M17 1.8 31 9.3v15.4L17 32.2 3 24.7V9.3z" fill="rgba(127,231,208,.06)" stroke="rgba(198,222,216,.42)" stroke-width="1"/>
+          <path d="M8.8 21.2 13.8 12.4l3.1 5 3.2-8.2 5.1 12" stroke="#7fe7d0" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M9 25h16" stroke="rgba(198,222,216,.55)" stroke-width="1"/>
+        </svg>
+      </div>
+      <div class="word">STARPANELS<small>FLIGHT CONSOLE</small></div>
+    </div>
+    <div class="top-status">
+      <span class="live"><i class="dot"></i>LIVE · 18 ms</span>
+      <span class="vr"></span>
+      <span class="ship-name">RSI AURORA MR</span>
+      <span class="chip ok"><i class="dot"></i>SCM</span>
+      <span class="chip plain">PILOTA</span>
+    </div>
+    <div class="top-right">
+      <span class="clock">14:32</span>
+      <div class="icon-btn" aria-label="Allarmi">
+        <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+        <span class="count">3</span>
+      </div>
+      <div class="icon-btn" aria-label="Audio attivo">
+        <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      </div>
+      <div class="icon-btn quiet" aria-label="Impostazioni">
+        <svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+      </div>
+    </div>
+  </header>
+
+  <!-- THREAT BANNER -->
+  <div class="threat">
+    <span class="stripes"></span>
+    <span class="glyph"><svg viewBox="0 0 24 24"><path d="M12 3.4 22 20.2H2z"/><path d="M12 9.2v5.5"/><path d="M12 17.2h.01"/></svg></span>
+    <div class="copy">
+      <span class="title">MISSILE IN ARRIVO</span>
+      <span class="sub">Allarme annunciatore MISL · contromisure disponibili: 4 decoy · 2 noise</span>
+    </div>
+    <div class="actions">
+      <span class="tcode">MISL · 14:32:08</span>
+      <button class="btn ack" type="button">ACK</button>
+    </div>
+  </div>
+
+  <!-- WORKSPACE -->
+  <div class="workspace">
+    <nav class="rail" aria-label="Sezioni">
+      <a class="item" href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.6 8.4-2.1 5.1-5.1 2.1 2.1-5.1z"/></svg><span>VOLO</span></a>
+      <a class="item" href="#"><svg viewBox="0 0 24 24"><path d="m12 3 9 4.7-9 4.7-9-4.7z"/><path d="m3 12 9 4.7 9-4.7"/><path d="m3 16.4 9 4.7 9-4.7"/></svg><span>SISTEMI</span></a>
+      <a class="item active" href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg><span>ARMI</span></a>
+      <a class="item" href="#"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6"/><ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-28 12 12)"/><circle cx="20.6" cy="6.6" r="1.3" fill="currentColor" stroke="none"/></svg><span>QUANTUM</span></a>
+      <a class="item" href="#"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><span>UTILITÀ</span></a>
+      <div class="spacer"></div>
+      <a class="item" href="#"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><span>LOG</span><i class="badge">3</i></a>
+      <div class="meta">
+        <div class="bars"><i></i><i></i><i></i><i></i><i></i></div>
+        <span><b>10 Hz</b>stream</span>
+        <span style="margin-top:4px">età dati<br><b>40 ms</b></span>
+      </div>
+    </nav>
+
+    <main class="main">
+      <div class="weapons-layout">
+
+        <!-- TOP: WEAPONS + SIDE -->
+        <div class="weapons-top">
+
+          <div class="card tick weapons-card">
+            <div class="card-head">
+              <div class="left">
+                <span class="eyebrow">Gruppo armi</span>
+                <span class="chip ok">Preset · All Weapons</span>
+              </div>
+              <div class="right">
+                <div class="weapons-summary"><b>4 / 4</b><span>pronte<br>al fuoco</span></div>
+              </div>
+            </div>
+            <div class="weapon-list">
+              <div class="weapon-row">
+                <span class="idx">01</span>
+                <div style="min-width:0"><div class="wname">CF-227 Badger Laser Repeater</div><span class="wsub">Alimentata · nel preset</span></div>
+                <span class="chip plain">Nel preset</span>
+                <span class="wfired"><i></i>PRONTA</span>
+              </div>
+              <div class="weapon-row">
+                <span class="idx">02</span>
+                <div style="min-width:0"><div class="wname">CF-227 Badger Laser Repeater</div><span class="wsub">Alimentata · nel preset</span></div>
+                <span class="chip plain">Nel preset</span>
+                <span class="wfired"><i></i>PRONTA</span>
+              </div>
+              <div class="weapon-row">
+                <span class="idx">03</span>
+                <div style="min-width:0"><div class="wname">M3A Laser Cannon</div><span class="wsub">Alimentata · nel preset</span></div>
+                <span class="chip plain">Nel preset</span>
+                <span class="wfired"><i></i>PRONTA</span>
+              </div>
+              <div class="weapon-row">
+                <span class="idx">04</span>
+                <div style="min-width:0"><div class="wname">M3A Laser Cannon</div><span class="wsub">Alimentata · nel preset</span></div>
+                <span class="chip plain">Nel preset</span>
+                <span class="wfired"><i></i>PRONTA</span>
+              </div>
+            </div>
+            <div class="api-note">
+              <b>API</b>
+              <span>Tiro e lancio delle contromisure non sono esposti dal servizio telemetria: restano sui comandi di gioco. Questa pagina mostra stato e configurazione.</span>
+            </div>
+          </div>
+
+          <div class="weapons-side">
+            <div class="card tick counter-card">
+              <div class="card-head">
+                <div class="left"><span class="eyebrow">Contromisure</span></div>
+                <div class="right"><span class="chip muted">Sola lettura</span></div>
+              </div>
+              <div class="counter-grid">
+                <div class="counter">
+                  <div class="clabel"><b>DECOY</b><span>flare · IR</span></div>
+                  <div class="cval">04</div>
+                  <div class="cdots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+                  <div class="cuse">cariche nei pod</div>
+                </div>
+                <div class="counter">
+                  <div class="clabel"><b>NOISE</b><span>chaff · radar</span></div>
+                  <div class="cval">02</div>
+                  <div class="cdots"><i class="on"></i><i class="on"></i></div>
+                  <div class="cuse">cariche nei pod</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card integrity-card">
+              <div class="card-head">
+                <div class="left"><span class="eyebrow">Integrità</span></div>
+                <div class="right"><span class="kicker">sintesi</span></div>
+              </div>
+              <div class="integrity-grid">
+                <div class="integ"><div class="il"><b>Scudi</b><span>generatori</span></div><span class="iv crit">OFF</span></div>
+                <div class="integ"><div class="il"><b>Scafo</b><span>integrità</span></div><span class="iv">100%</span></div>
+                <div class="integ"><div class="il"><b>H2</b><span>idrogeno</span></div><span class="iv warn">18%</span></div>
+                <div class="integ"><div class="il"><b>Boost</b><span>riserva</span></div><span class="iv ok">84%</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SETTINGS -->
+        <div class="card tick settings-card">
+          <div class="card-head">
+            <div class="left"><span class="eyebrow">Impostazioni mirino e fuoco</span></div>
+            <div class="right"><span class="kicker">stato dalla telemetria · tocca per cambiare</span></div>
+          </div>
+          <div class="settings-grid">
+            <div class="set-row">
+              <div class="set-label"><b>Gimbal</b><span>Mirino solidale alla prua o libero</span></div>
+              <div class="segctl"><span class="on">BLOCCATI</span><span>LIBERI</span></div>
+            </div>
+            <div class="set-row">
+              <div class="set-label"><b>Fuoco scaglionato</b><span>I cannoni del gruppo sparano in sequenza</span></div>
+              <div class="segctl"><span class="on off">OFF</span><span>ON</span></div>
+            </div>
+            <div class="set-row">
+              <div class="set-label"><b>Pip di puntamento</b><span>Indicatore di anticipo o di ritardo</span></div>
+              <div class="segctl"><span class="on">LEAD</span><span>LAG</span></div>
+            </div>
+            <div class="set-row">
+              <div class="set-label"><b>Pip a dissolvenza</b><span>L'indicatore scompare se il tiro è improbabile</span></div>
+              <div class="segctl"><span class="on">ON</span><span class="on off">OFF</span></div>
+            </div>
+            <div class="set-row">
+              <div class="set-label"><b>Combinazione pip</b><span>Un solo indicatore o uno per arma</span></div>
+              <div class="segctl"><span class="on">COMBINATO</span><span>SINGOLO</span></div>
+            </div>
+            <div class="set-row">
+              <div class="set-label"><b>Linee di precisione</b><span>Guide di precisione nell'overlay armi</span></div>
+              <div class="segctl"><span class="on">ON</span><span class="on off">OFF</span></div>
+            </div>
+            <div class="set-row">
+              <div class="set-label"><b>UI magnificata</b><span>Overlay armi ingrandito</span></div>
+              <div class="segctl"><span class="on off">OFF</span><span>ON</span></div>
+            </div>
+            <div class="set-row">
+              <div class="set-label"><b>Preset attivo</b><span>Gruppo selezionato in gioco</span></div>
+              <span class="chip ok">ALL WEAPONS</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- VITAL STRIP -->
+        <div class="vital-strip">
+          <div class="vital crit"><b>Scudi</b><span>OFF</span></div>
+          <div class="vital"><b>Scafo</b><span>100%</span></div>
+          <div class="vital warn"><b>H2</b><span>18%</span></div>
+          <div class="vital ok"><b>Boost</b><span>84%</span></div>
+          <div class="vital"><b>Decoy</b><span>04</span></div>
+          <div class="vital"><b>Noise</b><span>02</span></div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+</body>
+</html>

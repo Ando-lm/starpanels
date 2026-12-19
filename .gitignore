@@ -1,0 +1,16 @@
+# Rust
+host/target/
+
+# Android / Gradle
+app/.gradle/
+app/build/
+app/local.properties
+app/.idea/
+app/.kotlin/
+*.iml
+
+# Local captures, logs and test artifacts (telemetry captures can contain player data)
+captures/
+*.log
+*.bin
+.DS_Store

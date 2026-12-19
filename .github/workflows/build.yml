@@ -1,0 +1,62 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host-linux:
+    name: Host Linux x64
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Installa protoc
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - name: Test
+        working-directory: host
+        run: cargo test --lib
+      - name: Build release
+        working-directory: host
+        run: |
+          cargo build --release
+          strip target/release/starpanels-host
+          mkdir -p dist
+          cp target/release/starpanels-host dist/starpanels-host-linux-x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starpanels-host-linux-x64
+          path: host/dist/starpanels-host-linux-x64
+          if-no-files-found: error
+
+  host-windows:
+    name: Host Windows x64
+    runs-on: windows-latest
+    env:
+      RUSTFLAGS: "-C target-feature=+crt-static"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: arduino/setup-protoc@v3
+        with:
+          version: "37.x"
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Test
+        working-directory: host
+        run: cargo test --lib
+      - name: Build release
+        working-directory: host
+        run: |
+          cargo build --release
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item target\release\starpanels-host.exe dist\starpanels-host-windows-x64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starpanels-host-windows-x64
+          path: host/dist/starpanels-host-windows-x64.exe
+          if-no-files-found: error
