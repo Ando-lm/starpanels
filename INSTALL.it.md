@@ -14,7 +14,7 @@ Nella pagina delle release — **https://github.com/Ando-lm/starpanels/releases/
 |---|---|---|
 | `starpanels-host-windows-x64.exe` | Host per Windows 10/11 a 64 bit | Sul PC dove gira Star Citizen |
 | `starpanels-host-linux-x64` | Host per Linux a 64 bit (gioco nativo o in Wine/Proton) | Sul PC dove gira Star Citizen |
-| `StarPanels-android-0.1.1-debug.apk` | App per tablet Android (prima alpha, firmata con chiave di debug) | Sul tablet |
+| `StarPanels-android-0.1.2-debug.apk` | App per tablet Android (prima alpha, firmata con chiave di debug) | Sul tablet |
 | `SHA256SUMS.txt` | Impronte SHA-256 dei file | Per verifica facoltativa |
 
 L'Host è un programma compagno che gira **sullo stesso PC del gioco**: legge la telemetria dal servizio locale di Star Citizen, calcola gli allarmi e la espone al tablet sulla rete locale. Il tablet non si collega mai direttamente alla porta del gioco e non contiene la passphrase.
@@ -66,7 +66,7 @@ Se la cartella del gioco è in un prefix Wine/Proton, `user.cfg` va nella stessa
 4. Al primo avvio Windows Defender Firewall può chiedere l'autorizzazione: consenti l'accesso solo su **reti private**. La porta usata è TCP `4747` (modificabile con `--port`).
 5. Se Windows mostra l'avviso SmartScreen è perché l'eseguibile non è firmato con un certificato commerciale: scegli **Ulteriori informazioni → Esegui comunque** solo se hai scaricato il file da questa release GitHub.
 6. Apri nel browser **http://127.0.0.1:4780**.
-7. Nella scheda **Gioco** incolla la passphrase copiata da Star Citizen e premi **Connetti al gioco**. Quando lo stato diventa **Collegata · dati in arrivo** l'Host sta ricevendo la telemetria.
+7. Nella scheda **Gioco** incolla la passphrase copiata da Star Citizen e premi **Connetti al gioco**. Quando lo stato diventa **Collegata · dati in arrivo** l'Host sta ricevendo la telemetria. La passphrase viene ricordata in un file privato nella cartella dati dell'Host, così ai riavvii successivi l'Host si ricollega da solo; il badge **Passphrase ricordata** e il pulsante **Dimentica passphrase** nella stessa scheda mostrano e cancellano la copia salvata.
 8. Lascia aperta la finestra dell'Host mentre giochi (Ctrl+C per uscire).
 
 ### Linux
@@ -109,6 +109,7 @@ Se la cartella del gioco è in un prefix Wine/Proton, `user.cfg` va nella stessa
 --game-addr <HOST:PORTA>     endpoint gRPC del gioco (default 127.0.0.1:2942)
 --data-dir <CARTELLA>        configurazione, certificato TLS e abbinamenti
 --read-only                  blocca tutti i comandi del tablet (solo monitoraggio)
+--no-remember-passphrase     non ricordare la passphrase tra un riavvio e l'altro
 ```
 
 Per provare tutto senza avviare Star Citizen:
@@ -133,14 +134,14 @@ Puoi installare l'APK in due modi.
 
    ```bash
    adb devices
-   adb install -r StarPanels-android-0.1.1-debug.apk
+   adb install -r StarPanels-android-0.1.2-debug.apk
    ```
 
 3. Apri **StarPanels** sul tablet.
 
 ### Senza PC (download diretto sul tablet)
 
-1. Apri la pagina della release dal browser del tablet e scarica `StarPanels-android-0.1.1-debug.apk`.
+1. Apri la pagina della release dal browser del tablet e scarica `StarPanels-android-0.1.2-debug.apk`.
 2. Quando Android chiede di consentire l'installazione di app da questa origine, abilitalo per il browser o il file manager e completa l'installazione.
 3. Apri **StarPanels**.
 
@@ -183,9 +184,9 @@ Se il tablet non si collega:
 
 ## 6. Disinstallazione e aggiornamento
 
-- **Host:** chiudi il processo (Ctrl+C) e cancella l'eseguibile. La configurazione si trova nella cartella dati utente/starpanels (`--data-dir` per cambiarla) e contiene solo codice di abbinamento, hash dei token, flag solo lettura e regole; non contiene la passphrase.
+- **Host:** chiudi il processo (Ctrl+C) e cancella l'eseguibile. La configurazione si trova nella cartella dati utente/starpanels (`--data-dir` per cambiarla) e contiene codice di abbinamento, hash dei token, flag solo lettura, regole e — se non usi `--no-remember-passphrase` — la passphrase ricordata nel file privato separato `passphrase` (permessi `0600` su Unix). Per eliminarla cancella la cartella dati oppure premi **Dimentica passphrase** nel pannello admin.
 - **Tablet:** tieni premuto sull'icona dell'app → **Disinstalla**. In alternativa, dal pannello admin revoca il dispositivo prima di dismetterlo.
-- **Aggiornamento Host:** sostituisci il file eseguibile con quello della nuova release e riavvia. Se la passphrase è cambiata, reinseriscila nel pannello admin.
+- **Aggiornamento Host:** sostituisci il file eseguibile con quello della nuova release e riavvia. La passphrase ricordata viene riusata automaticamente; se è cambiata, inserisci la nuova nel pannello admin e diventa la nuova copia ricordata.
 - **Aggiornamento app:** `adb install -r` con lo stesso APK di origine (stessa chiave di firma) conserva l'abbinamento; in caso di chiave diversa disinstalla e riabbina.
 - **Revoca di un tablet:** pannello admin → **Dispositivi abbinati** → **Revoca**; il tablet perde il token e torna alla schermata di abbinamento.
 

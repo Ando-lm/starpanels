@@ -10,6 +10,7 @@ use tracing_subscriber::EnvFilter;
 use starpanels_host::config::ConfigStore;
 use starpanels_host::i18n::t;
 use starpanels_host::protocol::local_ipv4_addresses;
+use starpanels_host::secrets::SecretStore;
 use starpanels_host::server::{admin_router, run_ws_server, Shared};
 use starpanels_host::{engine, tls};
 
@@ -41,6 +42,9 @@ struct Args {
     /// Reject every command from the tablet (read-only monitoring mode).
     #[arg(long)]
     read_only: bool,
+    /// Do not remember the last telemetry passphrase between Host restarts.
+    #[arg(long)]
+    no_remember_passphrase: bool,
 }
 
 fn default_data_dir() -> PathBuf {
@@ -99,6 +103,8 @@ async fn main() -> anyhow::Result<()> {
         .clone()
         .unwrap_or_else(|| addresses.first().cloned().unwrap_or_else(|| "127.0.0.1".to_owned()));
 
+    let secrets = Arc::new(SecretStore::new(&data_dir, !args.no_remember_passphrase));
+
     let (shared, events_rx) = Shared::new(
         Arc::clone(&config),
         tls_material.fingerprint.clone(),
@@ -108,6 +114,7 @@ async fn main() -> anyhow::Result<()> {
         args.port,
         args.admin_port,
         args.game_addr.clone(),
+        secrets,
     );
 
     let admin_app = admin_router(Arc::clone(&shared));

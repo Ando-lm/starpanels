@@ -40,6 +40,7 @@ There is no cloud service. Host and tablet only communicate on the LAN; the tabl
 | `main.rs` | CLI (`clap`, English help), WSS bind `0.0.0.0:4747`, admin bind `127.0.0.1:4780`, localised startup banner, task startup. |
 | `i18n.rs` | Runtime language: English source/default, Italian when the OS locale starts with `it` (`sys-locale`; `LANG`/`LC_ALL` on Linux, OS API on Windows). Tests always use English. `t()` and the `lfmt!` macro pick the right text. |
 | `config.rs` | `config.json` (pairing code, token hashes, read-only flag, saved rules), private permissions `0600` on Unix. No passphrase. |
+| `secrets.rs` | Remembered-passphrase storage: separate `passphrase` file in the data directory (`0600` on Unix, user profile on Windows), opt-out with `--no-remember-passphrase`, clear on refusal or on admin request. Never logged or sent to tablets. |
 | `tls.rs` | Self-signed certificate generation/loading (`cert.pem`, `key.pem`), SHA-256 fingerprint, rustls acceptor. |
 | `protocol.rs` | Client messages, `starpanels://pair?…` invite URLs, QR SVG, server messages, LAN IP detection. |
 | `server.rs` | TLS + WebSocket accept, `hello` handshake, pairing-code or token auth, broadcast, admin dashboard/API (serves English or Italian page based on Host language). |
@@ -55,7 +56,7 @@ There is no cloud service. Host and tablet only communicate on the LAN; the tabl
 
 ### 2.2 Live mode
 
-1. The admin page sends `POST /api/connect` with the passphrase. The server validates it with `Passphrase::parse` (printable ASCII, ≤128 bytes) and forwards it to the engine via an internal channel. It is never logged or saved.
+1. The admin page sends `POST /api/connect` with the passphrase. The server validates it with `Passphrase::parse` (printable ASCII, ≤128 bytes) and forwards it to the engine via an internal channel. It is never logged. Unless `--no-remember-passphrase` is set, the engine saves the submitted passphrase with `SecretStore` in a separate private `passphrase` file inside the data directory. On startup the engine loads that file and injects an `AdminConnect` event, so the Host reconnects automatically after a restart. A game refusal (`UNAUTHENTICATED`) clears the stored copy; **Forget passphrase** in the dashboard clears it on demand without interrupting the current session.
 2. The engine creates a session with `sc_telemetry_client::stream::spawn(Dial { addr, passphrase, after_rejection, fast_until })`. After a refusal the next session uses `after_rejection = true` to respect the game's throttle.
 3. A forwarder task maps SDK watch channels to events (`Status`, `Frame`, `Actions`, `Link`). Every event carries a `session_id`; events from aborted sessions are ignored.
 4. At each tick (100 ms) the engine checks freshness: session present, SDK state `connected`, last frame received less than 2 s ago. Fresh frames are normalised, evaluated by the Alert Engine and published as a snapshot; otherwise `set_stale` runs with a stable localised reason and the snapshot has `link.stale = true` (the last known ship is kept as stale data).
@@ -114,6 +115,7 @@ The snapshot contains `v`, `seq`, `tsMs`, `frameSeq`, `link { demo, readOnly, ga
 - `POST /api/devices/revoke` removes the device and closes active WebSocket connections. The app then receives `UNAUTHORIZED`, forgets its token and returns to the pairing screen with a clear message.
 - `POST /api/pairing/rotate` creates a new code; already paired devices stay valid.
 - `POST /api/readonly` takes effect immediately: `link.readOnly` changes in the snapshot and commands are rejected with `READ_ONLY`.
+- **Remembered passphrase:** stored outside `config.json` in `passphrase` (mode `0600` on Unix) inside the data directory, never in logs or snapshots. `GET /api/status` exposes only `passphraseSaved`/`rememberPassphrase` booleans; `POST /api/passphrase/forget` deletes the file through the engine. It is not encrypted beyond OS file permissions, so the user account on the PC is the protection boundary.
 - The dashboard is bound to `127.0.0.1` only, with no open CORS or LAN exposure.
 
 ### 2.6 Action Engine
@@ -187,7 +189,7 @@ English is the source/default language for code, rules and messages. At runtime 
 
 ## 4. Tests and verification
 
-- `cargo test --lib` in `host/`: 28 tests (alarm engine, rules, engine/demo, normalisation, configuration/pairing, protocol, TLS, rate limit). Tests run with English strings so assertions are deterministic.
+- `cargo test --lib` in `host/`: 31 tests (alarm engine, rules, engine/demo, normalisation, configuration/pairing, remembered-passphrase storage, protocol, TLS, rate limit). Tests run with English strings so assertions are deterministic.
 - Android build: `./gradlew assembleDebug`.
 - Manual verification on a real Android 16 tablet (HONOR HEY3-W00): pairing, all screens, commands, rule persistence, foreground service. UI verified in English (per-app `en-US`) and Italian (OS `it-IT`).
 - Live verification with Star Citizen under Wine: real frames on `127.0.0.1:2942`, 191 allowlisted actions, `RSI Aurora Mk II` on the tablet; read-only sync, Flight Ready and ship power controls added during live testing.

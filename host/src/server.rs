@@ -24,6 +24,7 @@ use tokio_tungstenite::accept_async_with_config;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 
 use crate::config::{now_ms, ConfigStore, DeviceRecord};
+use crate::secrets::SecretStore;
 use crate::protocol::{
     build_invite_url, catalog_json, error_json, local_ipv4_addresses, qr_svg, snapshot_json, welcome_json,
     ClientMessage, EngineEvent,
@@ -67,6 +68,7 @@ pub struct Shared {
     pub admin_port: u16,
     pub game_addr: String,
     pub engine_tx: UnboundedSender<EngineEvent>,
+    pub secrets: Arc<SecretStore>,
     game: RwLock<GameAdminStatus>,
     clients: Mutex<HashMap<u64, ClientEntry>>,
     next_client_id: AtomicU64,
@@ -83,6 +85,7 @@ impl Shared {
         ws_port: u16,
         admin_port: u16,
         game_addr: String,
+        secrets: Arc<SecretStore>,
     ) -> (Arc<Self>, UnboundedReceiver<EngineEvent>) {
         let (engine_tx, engine_rx) = mpsc::unbounded_channel();
         let shared = Arc::new(Self {
@@ -95,6 +98,7 @@ impl Shared {
             admin_port,
             game_addr,
             engine_tx,
+            secrets,
             game: RwLock::new(GameAdminStatus {
                 phase: if demo { "demo" } else { "awaiting_passphrase" }.to_owned(),
                 demo,
@@ -410,6 +414,7 @@ pub fn admin_router(shared: Arc<Shared>) -> Router {
         .route("/api/readonly", post(api_readonly))
         .route("/api/pairing/rotate", post(api_rotate_pairing))
         .route("/api/devices/revoke", post(api_revoke_device))
+        .route("/api/passphrase/forget", post(api_forget_passphrase))
         .with_state(shared)
 }
 
@@ -446,6 +451,8 @@ async fn api_status(State(shared): State<Arc<Shared>>) -> Json<Value> {
         "addresses": local_ipv4_addresses(),
         "game": game,
         "devices": cfg.devices,
+        "passphraseSaved": shared.secrets.has(),
+        "rememberPassphrase": shared.secrets.enabled(),
     }))
 }
 
@@ -516,6 +523,11 @@ async fn api_revoke_device(State(shared): State<Arc<Shared>>, Json(req): Json<Re
     let existed = shared.config.revoke(device_id);
     shared.kick_device(device_id);
     Json(json!({ "ok": true, "revoked": existed })).into_response()
+}
+
+async fn api_forget_passphrase(State(shared): State<Arc<Shared>>) -> Json<Value> {
+    let _ = shared.engine_tx.send(EngineEvent::ForgetPassphrase);
+    Json(json!({ "ok": true }))
 }
 
 fn json_error(status: StatusCode, message: &str) -> Response {

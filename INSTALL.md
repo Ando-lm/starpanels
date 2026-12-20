@@ -14,7 +14,7 @@ On the latest release page — **https://github.com/Ando-lm/starpanels/releases/
 |---|---|---|
 | `starpanels-host-windows-x64.exe` | Host for Windows 10/11 64-bit | On the PC running Star Citizen |
 | `starpanels-host-linux-x64` | Host for Linux 64-bit (native game or Wine/Proton) | On the PC running Star Citizen |
-| `StarPanels-android-0.1.1-debug.apk` | Tablet app (first alpha, signed with the Android debug key) | On the Android tablet |
+| `StarPanels-android-0.1.2-debug.apk` | Tablet app (first alpha, signed with the Android debug key) | On the Android tablet |
 | `SHA256SUMS.txt` | SHA-256 hashes of the files | For optional verification |
 
 The Host is a companion program running **on the same PC as the game**: it reads telemetry from Star Citizen's local service, evaluates alarms and exposes them to the tablet on the local network. The tablet never talks to the game port directly and never stores the passphrase.
@@ -62,7 +62,7 @@ If the game folder is inside a Wine/Proton prefix, `user.cfg` goes in the same c
 4. On first launch Windows Defender Firewall may ask for permission: allow access on **private networks** only. The default port is TCP `4747` (change with `--port`).
 5. Windows SmartScreen may warn because the executable is not signed with a commercial certificate: choose **More info → Run anyway** only if you downloaded the file from this GitHub release.
 6. Open **http://127.0.0.1:4780** in a browser.
-7. In the **Game** card, paste the passphrase copied from Star Citizen and press **Connect to game**. When the status becomes **Connected · data streaming**, the Host is receiving telemetry.
+7. In the **Game** card, paste the passphrase copied from Star Citizen and press **Connect to game**. When the status becomes **Connected · data streaming**, the Host is receiving telemetry. The passphrase is remembered in a private file inside the Host data directory so the Host reconnects by itself after the next restart; the **Passphrase remembered** pill and **Forget passphrase** button in the same card show and clear it.
 8. Leave the Host window open while playing (Ctrl+C to exit).
 
 ### Linux
@@ -105,6 +105,7 @@ If the game folder is inside a Wine/Proton prefix, `user.cfg` goes in the same c
 --game-addr <HOST:PORT>      game gRPC endpoint (default 127.0.0.1:2942)
 --data-dir <DIR>             configuration, TLS certificate and pairings
 --read-only                  reject every tablet command (monitoring only)
+--no-remember-passphrase     do not remember the passphrase between Host restarts
 ```
 
 To try everything without starting Star Citizen:
@@ -133,14 +134,14 @@ You can install the APK in two ways.
 
    ```bash
    adb devices
-   adb install -r StarPanels-android-0.1.1-debug.apk
+   adb install -r StarPanels-android-0.1.2-debug.apk
    ```
 
 3. Open **StarPanels** on the tablet.
 
 ### Without a PC (direct download on the tablet)
 
-1. Open the release page in the tablet browser and download `StarPanels-android-0.1.1-debug.apk`.
+1. Open the release page in the tablet browser and download `StarPanels-android-0.1.2-debug.apk`.
 2. When Android asks to allow installing apps from this source, allow it for the browser or file manager and finish the installation.
 3. Open **StarPanels**.
 
@@ -185,9 +186,9 @@ If the tablet does not connect:
 
 ## 6. Uninstall and update
 
-- **Host:** stop the process (Ctrl+C) and delete the executable. Configuration lives in the user data directory/starpanels (`--data-dir` to change it) and contains only pairing code, token hashes, read-only flag and rules; it does not contain the passphrase.
+- **Host:** stop the process (Ctrl+C) and delete the executable. Configuration lives in the user data directory/starpanels (`--data-dir` to change it) and contains pairing code, token hashes, read-only flag, rules and — unless `--no-remember-passphrase` is used — the remembered passphrase in the separate private file `passphrase` (mode `0600` on Unix). Remove the data directory or press **Forget passphrase** in the admin page to delete it.
 - **Tablet:** long-press the app icon → **Uninstall**. Alternatively revoke the device from the admin panel before disposing of it.
-- **Host update:** replace the executable with the new release and restart. If the passphrase changed, re-enter it in the admin panel.
+- **Host update:** replace the executable with the new release and restart. The remembered passphrase is reused automatically; if it changed, enter the new one in the admin panel and it becomes the new remembered copy.
 - **App update:** `adb install -r` with an APK signed by the same key keeps the pairing; if the signing key differs, uninstall and pair again.
 - **Revoke a tablet:** admin panel → **Paired devices** → **Revoke**; the tablet loses its token and returns to the pairing screen.
 

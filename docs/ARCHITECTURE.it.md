@@ -39,6 +39,7 @@ Non esiste alcun servizio cloud. L'Host e il tablet comunicano solo sulla LAN; i
 | `main.rs` | CLI (`clap`, help in inglese), bind WSS `0.0.0.0:4747` e admin `127.0.0.1:4780`, banner localizzato, avvio dei task. |
 | `i18n.rs` | Lingua runtime: inglese di default, italiano se il locale del sistema inizia con `it` (`sys-locale`; `LANG`/`LC_ALL` su Linux, API di sistema su Windows). I test usano sempre l'inglese. `t()` e la macro `lfmt!` scelgono il testo. |
 | `config.rs` | `config.json` (codice di abbinamento, hash dei token, solo-lettura, regole salvate), scrittura con permessi `0600` su Unix. Nessuna passphrase. |
+| `secrets.rs` | Passphrase ricordata: file separato `passphrase` nella cartella dati (`0600` su Unix, profilo utente su Windows), disattivabile con `--no-remember-passphrase`, cancellata su rifiuto o richiesta dall'admin. Mai loggata né inviata ai tablet. |
 | `tls.rs` | Generazione/lettura del certificato autocertificato (`cert.pem`, `key.pem`), impronta SHA-256, `TlsAcceptor` rustls. |
 | `protocol.rs` | Messaggi client, URL `starpanels://pair?…`, QR SVG, messaggi server, rilevamento IP LAN. |
 | `server.rs` | Accettazione TLS + WebSocket, handshake `hello`, autenticazione con codice o token, broadcast, pannello admin e API locali. |
@@ -54,7 +55,7 @@ Non esiste alcun servizio cloud. L'Host e il tablet comunicano solo sulla LAN; i
 
 ### 2.2 Modalità live
 
-1. L'admin invia `POST /api/connect` con la passphrase. Il server la valida con `Passphrase::parse` (ASCII stampabile, ≤128 byte) e la inoltra all'engine via canale interno. Non viene loggata né salvata.
+1. L'admin invia `POST /api/connect` con la passphrase. Il server la valida con `Passphrase::parse` (ASCII stampabile, ≤128 byte) e la inoltra all'engine via canale interno. Non viene loggata. Se non è attivo `--no-remember-passphrase`, l'engine salva la passphrase inviata con `SecretStore` in un file privato separato `passphrase` nella cartella dati. All'avvio l'engine carica quel file e invia un evento `AdminConnect`, così l'Host si ricollega da solo dopo un riavvio. Un rifiuto del gioco (`UNAUTHENTICATED`) cancella la copia salvata; **Dimentica passphrase** nel pannello la cancella su richiesta senza interrompere la sessione attuale.
 2. L'engine crea una sessione con `sc_telemetry_client::stream::spawn(Dial { addr, passphrase, after_rejection, fast_until })`. Dopo un rifiuto, la sessione successiva usa `after_rejection = true` per rispettare il throttle del gioco.
 3. Un task forwarder traduce i watch channel dell'SDK in eventi (`Status`, `Frame`, `Actions`, `Link`). Ogni evento porta un `session_id`; gli eventi di sessioni abortite vengono ignorati.
 4. A ogni tick (100 ms) l'engine verifica la freschezza: sessione presente, stato SDK `connected`, ultimo frame ricevuto da meno di 2 s. Se fresco normalizza il frame, esegue l'Alert Engine e pubblica lo snapshot; altrimenti chiama `set_stale` con un motivo stabile e pubblica uno snapshot con `link.stale = true` (conservando l'ultima nave conosciuta come dato non aggiornato).
@@ -113,6 +114,7 @@ Lo snapshot contiene: `v`, `seq`, `tsMs`, `frameSeq`, `link { demo, readOnly, ga
 - `POST /api/devices/revoke` elimina il dispositivo e chiude le connessioni attive (`Close` WebSocket). Al tentativo successivo l'app riceve `UNAUTHORIZED`, dimentica il token e torna alla schermata di abbinamento con un messaggio chiaro.
 - `POST /api/pairing/rotate` genera un nuovo codice; i dispositivi già abbinati restano validi.
 - `POST /api/readonly` agisce subito: il link dello snapshot cambia e i comandi vengono rifiutati con `READ_ONLY`.
+- **Passphrase ricordata:** salvata fuori da `config.json` in `passphrase` (permessi `0600` su Unix) nella cartella dati, mai nei log o negli snapshot. `GET /api/status` espone solo i booleani `passphraseSaved`/`rememberPassphrase`; `POST /api/passphrase/forget` elimina il file tramite l'engine. Non è cifrata oltre ai permessi del sistema operativo: l'account utente del PC è il confine di protezione.
 - L'admin è vincolato a `127.0.0.1`; non ci sono CORS aperti né esposizione LAN.
 
 ### 2.6 Action Engine
@@ -191,7 +193,7 @@ L'app Android usa `ui/Localization.kt`: le stringhe sorgente sono chiavi inglesi
 
 ## 4. Test e verifica
 
-- `cargo test --lib` in `host/`: 28 test (engine allarmi, regole, engine/demo, normalizzazione, configurazione/pairing, protocollo, TLS, rate limit), eseguiti con stringhe inglesi deterministiche.
+- `cargo test --lib` in `host/`: 31 test (engine allarmi, regole, engine/demo, normalizzazione, configurazione/pairing, salvataggio passphrase, protocollo, TLS, rate limit), eseguiti con stringhe inglesi deterministiche.
 - Build Android: `./gradlew assembleDebug`.
 - Verifica manuale eseguita su tablet Android 16 reale con Host demo: pairing via deep link, layout di tutte le schede, comando `Riarma scudi` con risoluzione allarme, modifica regola H2 persistita, notifica foreground service.
 - La sessione live è stata verificata con Star Citizen in esecuzione sotto Wine: frame reali su `127.0.0.1:2942`, 191 azioni allowlisted, `RSI Aurora Mk II` sul tablet. In esercizio sono stati corretti il riallineamento del flag solo-lettura e l'aggiunta dei comandi Flight Ready e Accendi/Spegni nave.

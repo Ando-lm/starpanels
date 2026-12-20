@@ -20,7 +20,7 @@ Latest public release: **[github.com/Ando-lm/starpanels/releases/latest](https:/
 |---|---|---|
 | Windows 10/11 x64 | `starpanels-host-windows-x64.exe` | Host for native Star Citizen |
 | Linux x64 | `starpanels-host-linux-x64` | Native Host, also with the game under Wine/Proton |
-| Android 10+ | `StarPanels-android-0.1.1-debug.apk` | First alpha, signed with the Android debug key |
+| Android 10+ | `StarPanels-android-0.1.2-debug.apk` | First alpha, signed with the Android debug key |
 
 Step-by-step instructions (telemetry, firewall, pairing, first run, updates) are in **[INSTALL.md](INSTALL.md)**. The sections below cover features, architecture and development.
 
@@ -36,7 +36,7 @@ Step-by-step instructions (telemetry, firewall, pairing, first run, updates) are
 - **Live telemetry** from Star Citizen's local service: speed, altitude, heading, hydrogen and quantum fuel, boost, shields and faces, hull, power groups, IFCS, quantum drive, weapons and countermeasures, annunciators, location, diagnostics.
 - **Stateful alarms**: H2/QT fuel, shields disabled, shields below threshold, hull, incoming missile/hit/proximity, boost depleted, propulsion offline, pilot oxygen/health, weapons not ready and countermeasures depleted in combat. Every alarm has debounce, hysteresis, acknowledgement, snooze, reminders and local channels (sound, vibration, TTS).
 - **Allowlisted commands** with telemetry confirmation: **Flight Ready**, **Power on/off ship**, shield/weapon/engine power, IFCS, master mode, landing gear, lights, doors, quantum, sight/fire settings, radar/ATC/hail and emergency commands with a 1.5 s press-and-hold.
-- **Local network only**: no account, no cloud, no telemetry leaving the LAN. The game passphrase lives only in Host memory and is never written to disk, logs or sent to the tablet.
+- **Local network only**: no account, no cloud, no telemetry leaving the LAN. The Host remembers the last game passphrase in a private file inside its data directory (mode `0600` on Unix) to reconnect automatically after a restart; it is never written to logs or sent to the tablet, and can be forgotten from the admin page or disabled with `--no-remember-passphrase`.
 - **Single Android app** for both Windows and Linux Hosts: only the Host package differs.
 
 ### What the game API does not allow (and StarPanels does not fake)
@@ -59,7 +59,7 @@ That is why the Weapons page shows state and configuration but has **no** Fire/D
    local gRPC 127.0.0.1:2942 · ~20 Hz frames · action allowlist
             │
 [StarPanels Host — Rust, Windows or Linux]
-   pinned CIG SDK crates (sc-5.0.4) · passphrase in memory only
+   pinned CIG SDK crates (sc-5.0.4) · passphrase remembered in a private file (opt-out)
    normalisation (null ≠ 0) · Alert Engine · Action Engine
    QR pairing · self-signed TLS + pinning · LAN WSS
             │ local Wi-Fi · 10 Hz snapshots + alert events + heartbeat
@@ -139,9 +139,10 @@ Main options:
 --game-addr <HOST:PORT>      game gRPC endpoint (default 127.0.0.1:2942)
 --data-dir <DIR>             configuration, TLS certificate, token hashes (default: user data dir/starpanels)
 --read-only                  reject every tablet command (monitoring only)
+--no-remember-passphrase     do not save the passphrase between Host restarts
 ```
 
-The passphrase lives only in process memory: it is not written to config, logs or the admin page. It must be entered again after a Host restart. If the game regenerates it, open streams close and the Host asks for the new one.
+The Host remembers the last passphrase entered in a separate private file (`passphrase`, mode `0600` on Unix; protected by the user profile on Windows) inside its data directory, so it reconnects automatically after a restart. It is never written to `config.json`, logs or the admin page, and never sent to the tablet. Use **Forget passphrase** in the admin page or start with `--no-remember-passphrase` to disable persistence. If the game regenerates the passphrase, the stored copy is cleared after the refusal and the Host asks for the new one.
 
 ### 3. Build and install the Android app
 
@@ -203,12 +204,13 @@ No WSL or Wine is needed on Windows: the Host is the same Rust code built for MS
 - **Game:** connection status, frames received, last frame age, allowlisted actions, active alarms, ship; passphrase form (live mode only). The page is English by default and Italian on an Italian Host OS.
 - **Paired devices:** tablet list, connected/disconnected state, last seen, immediate revoke.
 - **Read only:** the tablet keeps receiving state and alarms but every command is rejected with `READ_ONLY`; the app mirrors the flag live (top-bar chip and disabled controls).
+- **Remembered passphrase:** the Game card shows whether the last passphrase is saved and offers **Forget passphrase** to delete it without interrupting the current session.
 - **Pair a tablet:** QR, pairing link, code, detected LAN IPs, TLS fingerprint. **New pairing code** invalidates the old QR without disconnecting already paired tablets.
 - Binds to `127.0.0.1` only and is not reachable from the LAN.
 
 ## Security and privacy
 
-- **Game passphrase:** used only in memory by the CIG SDK; never stored, logged, shown by the admin page or sent to the tablet. It must be re-entered after a Host restart.
+- **Game passphrase:** remembered by default in a separate private file (`passphrase`, mode `0600` on Unix) inside the Host data directory so the Host can reconnect after a restart; it is not encrypted at rest beyond OS file permissions, so protect your user account. It is never written to `config.json` or logs, never shown by the admin page and never sent to the tablet. Delete it with **Forget passphrase** in the admin page or disable persistence with `--no-remember-passphrase`; a refused passphrase is cleared automatically.
 - **Tablet–Host channel:** WSS with a self-signed certificate generated on first run and pinned by SHA-256 fingerprint in the QR code. During pairing, the QR code is exchanged for a random 256-bit device token; the Host stores only the SHA-256 hash, the tablet keeps the token in private preferences. Devices can be revoked.
 - **Data:** telemetry stays on the PC, loopback and local network. No servers, accounts, analytics or cloud. The alarm log lives in memory only and resets when the Host restarts.
 - **Game:** the Host does not modify game files. Telemetry is enabled by the player in the game options or `user.cfg`. No keybind, mouse or macro emulation.
@@ -225,11 +227,11 @@ Details, default thresholds and limits: [docs/ALERTS.md](docs/ALERTS.md).
 ## Verification and tests
 
 ```bash
-cd host && cargo test --lib        # 28 tests: normalisation, alarms, demo, protocol, TLS, config, rate limit
+cd host && cargo test --lib        # 31 tests: normalisation, alarms, demo, protocol, TLS, config, secrets, rate limit
 cd app  && ./gradlew assembleDebug # Android APK build
 ```
 
-- **Host:** unit tests cover the alarm engine (debounce, hysteresis, escalation, ack, snooze, reminders, missing data, contexts, stale telemetry, rule updates), proto frame normalisation, demo, configuration/pairing, TLS and protocol.
+- **Host:** unit tests cover the alarm engine (debounce, hysteresis, escalation, ack, snooze, reminders, missing data, contexts, stale telemetry, rule updates), proto frame normalisation, demo, configuration/pairing, remembered-passphrase storage, TLS and protocol.
 - **End-to-end verified in demo:** demo Host → WSS/TLS with pinning → real Android 16 tablet (HONOR HEY3-W00, 1600×2560) → link pairing, automatic reconnect after Host restart, commands (re-arm shields, toggles, quantum, rules), rule save reflected in `config.json`, foreground service notification.
 - **Live path verified:** with Star Citizen running under Wine the Host received real frames on `127.0.0.1:2942` (allowlist of 191 actions, `RSI Aurora Mk II` shown on the tablet). Real-session fixes included live read-only flag synchronisation and adding **Flight Ready** and **Power on/off ship**.
 - **Localisation:** app checked in English (per-app `en-US`) and Italian (OS `it-IT`); the Host binary and admin dashboard were checked in both languages via `LANG=en_US.UTF-8` / `LANG=it_IT.UTF-8`.

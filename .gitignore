@@ -14,3 +14,6 @@ captures/
 *.log
 *.bin
 .DS_Store
+
+# Never commit local secrets
+passphrase

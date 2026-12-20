@@ -186,9 +186,13 @@ footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);display
           </div>
           <p class="small" id="passHint" style="margin-top:8px">
             In Star Citizen: <b>Options → Comms, FOIP, VR &amp; Head Tracking → Game Telemetry Passphrase</b>.
-            La passphrase resta solo nella memoria dell'Host: non viene salvata su disco, non compare nei log e non viene inviata al tablet.
-            Per sostituirla, rigenerala nel gioco e inseriscila qui.
+            The Host remembers the last passphrase entered in a private file inside its data directory (mode 0600 on Linux) so it can reconnect automatically after a restart.
+            It never appears in logs and is never sent to the tablet. To replace it, regenerate it in the game and enter it here.
           </p>
+          <div class="bar" style="margin-top:8px">
+            <span class="pill" id="savedPill"><i></i><span id="savedText">—</span></span>
+            <button type="button" class="sm dim hidden" id="forgetBtn" title="Deletes the remembered passphrase. The current game session is not interrupted.">Forget passphrase</button>
+          </div>
           <div id="connectMsg" class="note hidden" role="status"></div>
         </form>
       </section>
@@ -358,13 +362,25 @@ footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);display
     } else if (ips.length > 1 && !ips.includes(s.advertiseHost)) {
       $('ipHint').textContent = 'The published IP (' + s.advertiseHost + ') is not among the detected LAN addresses. If the tablet does not connect, restart the Host with --advertise-host ' + (ips[0] || '<IP-LAN>') + '.';
     } else {
-      $('ipHint').textContent = 'The QR code uses address ' + s.advertiseHost + ':' + s.wsPort + '. Il tablet e questo PC devono stare sulla stessa rete Wi-Fi (senza isolamento client).';
+      $('ipHint').textContent = 'The QR code uses address ' + s.advertiseHost + ':' + s.wsPort + '. The tablet and this PC must be on the same Wi-Fi network (without client isolation).';
     }
 
     // ---- read only ----
     const sw = $('readOnlySwitch');
     $('readOnlyToggle').checked = !!s.readOnly;
     sw.classList.toggle('on', !!s.readOnly);
+
+    // ---- remembered passphrase ----
+    if (s.rememberPassphrase === false) {
+      setPill($('savedPill'), 'neutral', 'Passphrase not remembered');
+      $('forgetBtn').classList.add('hidden');
+    } else if (s.passphraseSaved) {
+      setPill($('savedPill'), 'ok', 'Passphrase remembered');
+      $('forgetBtn').classList.remove('hidden');
+    } else {
+      setPill($('savedPill'), 'neutral', 'No passphrase saved');
+      $('forgetBtn').classList.add('hidden');
+    }
 
     // ---- devices ----
     const devices = s.devices || [];
@@ -477,6 +493,19 @@ footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);display
       if (!r.ok) throw new Error('failed');
       await refresh();
     } catch (e) { alert('Rotation failed.'); }
+  });
+
+  $('forgetBtn').addEventListener('click', async () => {
+    if (!confirm('Forget the remembered passphrase? The Host will ask for it again after the next restart. The current game session is not interrupted.')) return;
+    try {
+      const r = await fetch('/api/passphrase/forget', { method: 'POST' });
+      if (!r.ok) throw new Error('failed');
+      await refresh();
+      showMsg($('connectMsg'), 'ok', 'Remembered passphrase deleted. The Host will ask for it again after the next restart.');
+      setTimeout(() => hideMsg($('connectMsg')), 6000);
+    } catch (e) {
+      alert('Could not forget the passphrase. Please try again.');
+    }
   });
 
   $('copyCodeBtn').addEventListener('click', () => copyText($('pairCode').textContent, $('inviteMsg'), 'Code copied to clipboard.'));

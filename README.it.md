@@ -20,7 +20,7 @@ Ultima release pubblica: **[github.com/Ando-lm/starpanels/releases/latest](https
 |---|---|---|
 | Windows 10/11 x64 | `starpanels-host-windows-x64.exe` | Host per Star Citizen nativo |
 | Linux x64 | `starpanels-host-linux-x64` | Host nativo, anche con gioco in Wine/Proton |
-| Android 10+ | `StarPanels-android-0.1.1-debug.apk` | Prima alpha, firmata con chiave di debug |
+| Android 10+ | `StarPanels-android-0.1.2-debug.apk` | Prima alpha, firmata con chiave di debug |
 
 La guida passo passo (telemetria, firewall, abbinamento, primo utilizzo, aggiornamenti) è in **[INSTALL.it.md](INSTALL.it.md)**. Le sezioni successive spiegano configurazione, architettura e sviluppo.
 
@@ -37,7 +37,7 @@ La guida passo passo (telemetria, firewall, abbinamento, primo utilizzo, aggiorn
 - **Telemetria live** dal servizio locale di Star Citizen: velocità, altitudine, prua, carburante H2 e quantico, boost, scudi e settori, scafo, alimentazione, IFCS, quantum drive, armi e contromisure, annunciatori, posizione, contratto, diagnostica.
 - **Allarmi con stato**: carburante H2/QT, scudi disabilitati, scudi sotto soglia, scafo, missile/impatto/prossimità, boost esaurito, propulsione offline, ossigeno/salute del pilota, armi non pronte e contromisure esaurite in combattimento. Ogni allarme ha debounce, isteresi, riconoscimento, silenziamento, promemoria e canali locali (suono, vibrazione, TTS).
 - **Comandi allowlisted** con conferma dello stato: **Flight Ready** e **Accendi/Spegni nave** (in Volo e Sistemi), alimentazione scudi/armi/motori, IFCS, master mode, carrello, luci, porte, quantum, configurazione mirino, radar/ATC/hail e comandi di emergenza con pressione prolungata di 1,5 s.
-- **Solo rete locale**: nessun account, nessun cloud, nessuna telemetria fuori dalla LAN. La passphrase del gioco resta nella memoria dell'Host e non viene mai salvata su disco, scritta nei log o inviata al tablet.
+- **Solo rete locale**: nessun account, nessun cloud, nessuna telemetria fuori dalla LAN. L'Host ricorda l'ultima passphrase del gioco in un file privato della propria cartella dati (permessi `0600` su Unix) per ricollegarsi da solo al riavvio; non viene mai scritta nei log o inviata al tablet e può essere dimenticata dal pannello admin o disabilitata con `--no-remember-passphrase`.
 - **Stessa app Android** per Host Windows e Linux: cambia solo il pacchetto dell'Host.
 
 ### Cosa l'API non permette (e che StarPanels non finge di fare)
@@ -60,7 +60,7 @@ Per questo la pagina Armi mostra stato e configurazione ma **non** ha pulsanti F
    gRPC locale 127.0.0.1:2942 · frame ~20 Hz · allowlist azioni
             │
 [StarPanels Host — Rust, Windows o Linux]
-   crate SDK CIG pinnati (sc-5.0.4) · passphrase solo in memoria
+   crate SDK CIG pinnati (sc-5.0.4) · passphrase ricordata in un file privato (opt-out)
    normalizzazione (null ≠ 0) · Alert Engine · Action Engine
    pairing QR · TLS autocertificato + pinning · WSS in LAN
             │ Wi-Fi locale · snapshot 10 Hz + eventi alert + heartbeat
@@ -138,9 +138,10 @@ Opzioni principali:
 --game-addr <HOST:PORTA>     endpoint gRPC del gioco (default 127.0.0.1:2942)
 --data-dir <CARTELLA>        configurazione, certificato TLS, token hash (default: cartella dati utente/starpanels)
 --read-only                  blocca tutti i comandi del tablet (modalità solo lettura)
+--no-remember-passphrase     non salvare la passphrase tra un riavvio e l'altro
 ```
 
-La passphrase vive solo nella memoria del processo: non viene scritta in `config.json`, nei log o nel pannello. Riavviando l'Host andrà inserita di nuovo. Se il gioco rigenera la passphrase, gli stream cadono e l'Host torna a chiedere quella nuova.
+L'Host ricorda l'ultima passphrase inserita in un file privato separato (`passphrase`, permessi `0600` su Unix; protetto dal profilo utente su Windows) nella cartella dati, così si ricollega da solo dopo un riavvio. Non viene scritta in `config.json`, nei log o nel pannello e non viene inviata al tablet. Usa **Dimentica passphrase** nel pannello admin oppure avvia con `--no-remember-passphrase` per disattivare la persistenza. Se il gioco rigenera la passphrase, la copia salvata viene eliminata dopo il rifiuto e l'Host chiede quella nuova.
 
 ### 3. Compila e installa l'app Android
 
@@ -206,12 +207,13 @@ Su Windows non serve WSL né Wine: l'Host è lo stesso codice Rust compilato per
 - **Gioco:** stato della connessione, frame ricevuti, età dell'ultimo frame, azioni allowlisted, allarmi attivi, nave; modulo per inserire la passphrase (solo in modalità live).
 - **Dispositivi abbinati:** elenco dei tablet, stato collegato/non collegato, ultimo contatto, revoca immediata.
 - **Solo lettura:** il tablet continua a ricevere stato e allarmi ma ogni comando viene rifiutato con `READ_ONLY`. Il flag viene mostrato in tempo reale nell'app (chip “Solo lettura” nella barra superiore e controlli disabilitati).
+- **Passphrase ricordata:** la scheda Gioco mostra se l'ultima passphrase è salvata e offre **Dimentica passphrase** per eliminarla senza interrompere la sessione attuale.
 - **Abbina un tablet:** QR, link di abbinamento, codice, IP LAN rilevati, impronta TLS. Il pulsante **Nuovo codice di abbinamento** invalida il vecchio QR senza scollegare i tablet già associati.
 - Il pannello ascolta solo su `127.0.0.1`; non è raggiungibile dalla LAN.
 
 ## Sicurezza e privacy
 
-- **Passphrase del gioco:** usata solo in memoria dall'SDK CIG; mai salvata, loggata, mostrata dal pannello né trasmessa al tablet. Dopo un riavvio dell'Host va reinserita. Se viene rigenerata nel gioco, le sessioni esistenti cadono e l'Host la richiede di nuovo.
+- **Passphrase del gioco:** ricordata di default in un file privato separato (`passphrase`, permessi `0600` su Unix) nella cartella dati dell'Host, così l'Host si ricollega dopo un riavvio; non è cifrata oltre ai permessi del sistema operativo, quindi proteggi il tuo account utente. Non viene mai scritta in `config.json` o nei log, non è mostrata dal pannello e non viene inviata al tablet. Eliminala con **Dimentica passphrase** nel pannello admin o disattiva la persistenza con `--no-remember-passphrase`; una passphrase rifiutata viene cancellata automaticamente.
 - **Canale tablet–Host:** WSS con certificato autocertificato generato al primo avvio e fissato per impronta SHA-256 nel QR. In fase di abbinamento il codice presente nel QR viene scambiato con un token casuale a 256 bit; l'Host salva solo l'hash SHA-256 del token, il tablet lo conserva nelle preferenze private. Il pannello permette la revoca.
 - **Dati:** la telemetria resta su PC, loopback e rete locale. Non ci sono server, account, analytics o cloud. Il registro allarmi vive solo in memoria e si azzera al riavvio dell'Host.
 - **Gioco:** l'Host non modifica file di gioco. L'abilitazione della telemetria è fatta dal giocatore nelle opzioni o in `user.cfg`. Non vengono emulate keybind, mouse o macro.
@@ -228,11 +230,11 @@ Dettagli, soglie di default e limiti: [docs/ALERTS.it.md](docs/ALERTS.it.md) · 
 ## Verifica e test
 
 ```bash
-cd host && cargo test --lib        # 28 test: normalizzazione, allarmi, demo, protocollo, TLS, config, rate limit
+cd host && cargo test --lib        # 31 test: normalizzazione, allarmi, demo, protocollo, TLS, config, segreti, rate limit
 cd app  && ./gradlew assembleDebug # build APK
 ```
 
-- **Host:** test unitari su engine allarmi (debounce, isteresi, escalation, ack, snooze, promemoria, dati mancanti, contesti, stale, update regole), normalizzazione frame proto, demo, configurazione/pairing, TLS, protocollo.
+- **Host:** test unitari su engine allarmi (debounce, isteresi, escalation, ack, snooze, promemoria, dati mancanti, contesti, stale, update regole), normalizzazione frame proto, demo, configurazione/pairing, salvataggio della passphrase, TLS, protocollo.
 - **End-to-end verificato in demo:** Host demo → WSS/TLS con pinning → tablet Android 16 reale (HONOR HEY3-W00, 1600×2560) → pairing via link, riconnessione automatica dopo riavvio Host, comandi (`Riarma scudi`, toggle, quantum, regole), salvataggio regola riflesso in `config.json`, notifica foreground service.
 - **Percorso live:** verificato con Star Citizen in esecuzione sotto Wine — frame reali ricevuti su `127.0.0.1:2942`, allowlist di 191 azioni, nave `RSI Aurora Mk II` visualizzata sul tablet. In una sessione reale sono stati inoltre corretti il flag “Solo lettura” non sincronizzato nell'app e l'assenza dei comandi **Flight Ready** e **Accendi/Spegni nave**.
 - **Localizzazione:** app verificata in inglese (lingua per-app `en-US`) e italiano (OS `it-IT`); Host, banner e pannello admin verificati in inglese e italiano con `LANG=en_US.UTF-8` / `LANG=it_IT.UTF-8`.

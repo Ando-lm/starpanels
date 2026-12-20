@@ -85,10 +85,12 @@ pub enum EngineEvent {
         status: String,
         message: Option<String>,
     },
-    /// Passphrase typed in the local-only admin UI. It is held in memory by the SDK task only.
+    /// Passphrase typed in the local-only admin UI or loaded from the remembered copy.
     AdminConnect {
         passphrase: String,
     },
+    /// Delete the remembered passphrase. An already running game session is left untouched.
+    ForgetPassphrase,
 }
 
 pub fn welcome_json(token: Option<&str>, device_id: &str, host_name: &str, demo: bool, read_only: bool) -> String {

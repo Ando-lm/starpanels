@@ -186,9 +186,13 @@ footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);display
           </div>
           <p class="small" id="passHint" style="margin-top:8px">
             In Star Citizen: <b>Options → Comms, FOIP, VR &amp; Head Tracking → Game Telemetry Passphrase</b>.
-            La passphrase resta solo nella memoria dell'Host: non viene salvata su disco, non compare nei log e non viene inviata al tablet.
-            Per sostituirla, rigenerala nel gioco e inseriscila qui.
+            L'Host ricorda l'ultima passphrase inserita in un file privato della propria cartella dati (permessi 0600 su Linux), per ricollegarsi da solo al riavvio.
+            Non compare nei log e non viene inviata al tablet. Per sostituirla, rigenerala nel gioco e inseriscila qui.
           </p>
+          <div class="bar" style="margin-top:8px">
+            <span class="pill" id="savedPill"><i></i><span id="savedText">—</span></span>
+            <button type="button" class="sm dim hidden" id="forgetBtn" title="Elimina la passphrase salvata. La sessione di gioco attuale non viene interrotta.">Dimentica passphrase</button>
+          </div>
           <div id="connectMsg" class="note hidden" role="status"></div>
         </form>
       </section>
@@ -367,6 +371,18 @@ footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);display
     $('readOnlyToggle').checked = !!s.readOnly;
     sw.classList.toggle('on', !!s.readOnly);
 
+    // ---- remembered passphrase ----
+    if (s.rememberPassphrase === false) {
+      setPill($('savedPill'), 'neutral', 'Passphrase non ricordata');
+      $('forgetBtn').classList.add('hidden');
+    } else if (s.passphraseSaved) {
+      setPill($('savedPill'), 'ok', 'Passphrase ricordata');
+      $('forgetBtn').classList.remove('hidden');
+    } else {
+      setPill($('savedPill'), 'neutral', 'Nessuna passphrase salvata');
+      $('forgetBtn').classList.add('hidden');
+    }
+
     // ---- devices ----
     const devices = s.devices || [];
     $('deviceCount').textContent = devices.length + (devices.length === 1 ? ' dispositivo' : ' dispositivi');
@@ -478,6 +494,19 @@ footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);display
       if (!r.ok) throw new Error('failed');
       await refresh();
     } catch (e) { alert('Rotazione non riuscita.'); }
+  });
+
+  $('forgetBtn').addEventListener('click', async () => {
+    if (!confirm('Dimenticare la passphrase salvata? Al prossimo riavvio dell’Host verrà richiesta di nuovo. La sessione di gioco attuale non viene interrotta.')) return;
+    try {
+      const r = await fetch('/api/passphrase/forget', { method: 'POST' });
+      if (!r.ok) throw new Error('failed');
+      await refresh();
+      showMsg($('connectMsg'), 'ok', 'Passphrase salvata eliminata. Al prossimo riavvio dell’Host verrà richiesta di nuovo.');
+      setTimeout(() => hideMsg($('connectMsg')), 6000);
+    } catch (e) {
+      alert('Impossibile dimenticare la passphrase. Riprova.');
+    }
   });
 
   $('copyCodeBtn').addEventListener('click', () => copyText($('pairCode').textContent, $('inviteMsg'), 'Codice copiato negli appunti.'));

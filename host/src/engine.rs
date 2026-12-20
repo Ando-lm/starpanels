@@ -100,6 +100,15 @@ pub async fn run_engine(
 
     shared.broadcast_text(&latest_catalog_json);
 
+    // If a passphrase was remembered from the last run, try it automatically. The existing
+    // AdminConnect handler validates it, starts the session and keeps the status dashboard updated.
+    if !demo {
+        if let Some(saved) = shared.secrets.load() {
+            tracing::info!("using the remembered telemetry passphrase for auto-connect");
+            let _ = shared.engine_tx.send(EngineEvent::AdminConnect { passphrase: saved });
+        }
+    }
+
     let mut ticker = tokio::time::interval(TICK);
     ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
 
@@ -223,6 +232,11 @@ pub async fn run_engine(
                         rebuild_catalog(&shared, &mut latest_catalog, &mut latest_catalog_json, &live.actions, alert_engine.rules());
                         match Passphrase::parse(&passphrase) {
                             Ok(Some(parsed)) => {
+                                if shared.secrets.enabled() {
+                                    if let Err(err) = shared.secrets.save(passphrase.trim()) {
+                                        tracing::warn!("could not remember the telemetry passphrase: {err}");
+                                    }
+                                }
                                 let after_rejection = live.last_rejected;
                                 live.last_rejected = false;
                                 live.phase = "connecting".to_owned();
@@ -332,6 +346,11 @@ pub async fn run_engine(
                         }
                     }
 
+                    EngineEvent::ForgetPassphrase => {
+                        shared.secrets.clear();
+                        tracing::info!("remembered telemetry passphrase deleted from the admin dashboard");
+                    }
+
                     EngineEvent::Ack { alert_id } => {
                         let _ = alert_engine.ack(&alert_id, now_ms());
                     }
@@ -365,6 +384,13 @@ pub async fn run_engine(
                     LiveEvent::Status { session_id, kind, last_error } if session_id == live.session_id => {
                         match kind {
                             "unauthenticated" => {
+                                // The game refused the passphrase: never keep retrying stale credentials
+                                // after a restart. The next valid entry will be remembered again.
+                                let had_saved = shared.secrets.has();
+                                shared.secrets.clear();
+                                if had_saved {
+                                    tracing::info!("remembered telemetry passphrase cleared after game refusal");
+                                }
                                 live.phase = "unauthenticated".to_owned();
                                 live.last_rejected = true;
                                 live.last_error = Some(crate::i18n::t("Passphrase refused by the game", "Passphrase rifiutata dal gioco").to_owned());

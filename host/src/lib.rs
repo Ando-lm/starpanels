@@ -11,5 +11,6 @@ pub mod model;
 pub mod normalize;
 pub mod protocol;
 pub mod rules;
+pub mod secrets;
 pub mod server;
 pub mod tls;
