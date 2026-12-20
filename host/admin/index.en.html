@@ -171,6 +171,10 @@ footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);display
           <div class="stat"><div class="k">Active alarms</div><div class="v" id="statAlerts">—</div></div>
         </div>
         <p class="small" id="shipLine">No ship under control.</p>
+        <details class="small" id="probeBox" style="margin-top:8px">
+          <summary id="probeSummary">API probe · power / repair / radar</summary>
+          <div id="probeList" class="mono small" style="margin-top:6px;word-break:break-word;color:var(--muted)">—</div>
+        </details>
 
         <div id="demoNote" class="note ok hidden">
           <b>Demo mode active.</b> The Host is generating a demo ship with invented values: no connection to Star Citizen and no passphrase required. For the real game, restart the Host without <span class="mono" style="color:var(--text2)">--demo</span>.
@@ -340,6 +344,11 @@ footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);display
     $('statAlerts').className = 'v ' + ((g.alertsCritical || 0) > 0 ? 'crit' : ((g.alertsWarning || 0) > 0 ? 'warn' : ''));
     $('statAge').className = 'v ' + ((g.lastFrameAgeMs !== null && g.lastFrameAgeMs !== undefined && g.lastFrameAgeMs > 2000) ? 'warn' : '');
     $('shipLine').textContent = g.ship ? ('Ship under control: ' + g.ship + (g.streaming ? ' · live stream' : ' · stale data')) : 'No ship under control.';
+    const probe = g.probeActions || [];
+    const repair = probe.filter(n => /repair|restore/i.test(n));
+    const radar = probe.filter(n => /radar|sensor/i.test(n));
+    $('probeSummary').textContent = 'API probe · ' + probe.length + ' power/shield/… actions · ' + (repair.length ? repair.length + ' repair' : 'no repair actions') + ' · ' + (radar.length ? radar.length + ' radar/sensors' : 'no radar/sensors');
+    $('probeList').textContent = probe.length ? probe.join(' · ') : 'no matching allowlist actions';
     if (s.demo) { $('demoNote').classList.remove('hidden'); $('connectForm').classList.add('hidden'); }
     else { $('demoNote').classList.add('hidden'); $('connectForm').classList.remove('hidden'); }
 

@@ -171,6 +171,10 @@ footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);display
           <div class="stat"><div class="k">Allarmi attivi</div><div class="v" id="statAlerts">—</div></div>
         </div>
         <p class="small" id="shipLine">Nessuna nave sotto controllo.</p>
+        <details class="small" id="probeBox" style="margin-top:8px">
+          <summary id="probeSummary">Probe API · energia / riparazione / radar</summary>
+          <div id="probeList" class="mono small" style="margin-top:6px;word-break:break-word;color:var(--muted)">—</div>
+        </details>
 
         <div id="demoNote" class="note ok hidden">
           <b>Modalità demo attiva.</b> L'Host sta generando una nave dimostrativa con valori inventati: nessuna connessione a Star Citizen e nessuna passphrase richiesta. Per il gioco reale riavvia l'Host senza <span class="mono" style="color:var(--text2)">--demo</span>.
@@ -341,6 +345,11 @@ footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);display
     $('statAlerts').className = 'v ' + ((g.alertsCritical || 0) > 0 ? 'crit' : ((g.alertsWarning || 0) > 0 ? 'warn' : ''));
     $('statAge').className = 'v ' + ((g.lastFrameAgeMs !== null && g.lastFrameAgeMs !== undefined && g.lastFrameAgeMs > 2000) ? 'warn' : '');
     $('shipLine').textContent = g.ship ? ('Nave sotto controllo: ' + g.ship + (g.streaming ? ' · flusso live' : ' · dati non aggiornati')) : 'Nessuna nave sotto controllo.';
+    const probe = g.probeActions || [];
+    const repair = probe.filter(n => /repair|restore/i.test(n));
+    const radar = probe.filter(n => /radar|sensor/i.test(n));
+    $('probeSummary').textContent = 'Probe API · ' + probe.length + ' azioni energia/scudi/… · ' + (repair.length ? repair.length + ' riparazione' : 'nessuna riparazione') + ' · ' + (radar.length ? radar.length + ' radar/sensori' : 'nessun radar/sensori');
+    $('probeList').textContent = probe.length ? probe.join(' · ') : 'nessuna azione corrispondente nell\'allowlist';
     if (s.demo) { $('demoNote').classList.remove('hidden'); $('connectForm').classList.add('hidden'); }
     else { $('demoNote').classList.add('hidden'); $('connectForm').classList.remove('hidden'); }
 

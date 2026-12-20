@@ -20,7 +20,7 @@ Latest public release: **[github.com/Ando-lm/starpanels/releases/latest](https:/
 |---|---|---|
 | Windows 10/11 x64 | `starpanels-host-windows-x64.exe` | Host for native Star Citizen |
 | Linux x64 | `starpanels-host-linux-x64` | Native Host, also with the game under Wine/Proton |
-| Android 10+ | `StarPanels-android-0.1.2-debug.apk` | First alpha, signed with the Android debug key |
+| Android 10+ | `StarPanels-android-0.1.3-debug.apk` | Alpha, signed with the Android debug key |
 
 Step-by-step instructions (telemetry, firewall, pairing, first run, updates) are in **[INSTALL.md](INSTALL.md)**. The sections below cover features, architecture and development.
 
@@ -34,8 +34,9 @@ Step-by-step instructions (telemetry, firewall, pairing, first run, updates) are
 ## What it does
 
 - **Live telemetry** from Star Citizen's local service: speed, altitude, heading, hydrogen and quantum fuel, boost, shields and faces, hull, power groups, IFCS, quantum drive, weapons and countermeasures, annunciators, location, diagnostics.
+- **MFD Deck**: an original four-panel MFD page (Power, Shields, Weapons, Damage Control) built only from ship telemetry and allowlisted actions. Each panel can be expanded to the full deck area. Power controls are limited to the telemetry-confirmed ON/OFF groups; shields show overall level and faces; weapons show readiness, list, countermeasures and sight settings; Damage Control is read-only. Unsupported controls are disabled or explained, never simulated.
 - **Stateful alarms**: H2/QT fuel, shields disabled, shields below threshold, hull, incoming missile/hit/proximity, boost depleted, propulsion offline, pilot oxygen/health, weapons not ready and countermeasures depleted in combat. Every alarm has debounce, hysteresis, acknowledgement, snooze, reminders and local channels (sound, vibration, TTS).
-- **Allowlisted commands** with telemetry confirmation: **Flight Ready**, **Power on/off ship**, shield/weapon/engine power, IFCS, master mode, landing gear, lights, doors, quantum, sight/fire settings, radar/ATC/hail and emergency commands with a 1.5 s press-and-hold.
+- **Allowlisted commands** with telemetry confirmation (in Flight, MFD and Systems): **Flight Ready**, **Power on/off ship**, shield/weapon/engine power, IFCS, master mode, landing gear, lights, doors, quantum, sight/fire settings, radar/ATC/hail and emergency commands with a 1.5 s press-and-hold.
 - **Local network only**: no account, no cloud, no telemetry leaving the LAN. The Host remembers the last game passphrase in a private file inside its data directory (mode `0600` on Unix) to reconnect automatically after a restart; it is never written to logs or sent to the tablet, and can be forgotten from the admin page or disabled with `--no-remember-passphrase`.
 - **Single Android app** for both Windows and Linux Hosts: only the Host package differs.
 
@@ -45,12 +46,13 @@ Star Citizen's telemetry service is a local gRPC endpoint with roughly 150 field
 
 - radar, contacts, targets or coordinates;
 - weapon firing, decoy/noise deployment or weapon-group switching;
-- power-triangle distribution or power pips (only on/off booleans for system groups);
+- power-triangle distribution, per-system priority or power pips (only on/off booleans for system groups; the allowlisted `v_weapon_pip_*` actions are sight lead/lag settings, not power);
+- component health, soft-death state, repair actions or **Repair All** (only overall `vehicle.health` and 10 subsystem annunciators);
 - analog axes, throttle, keybinds, mouse or text input;
 - ammunition counts, live mining/salvage data or route planning;
 - automatic actions: the licence only allows commands deliberately started by the player.
 
-That is why the Weapons page shows state and configuration but has **no** Fire/Decoy buttons, and the Quantum page never promises route planning. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
+That is why the Weapons page and Weapons MFD show state and configuration but have **no** Fire/Decoy buttons, the Damage Control MFD has **no Repair** button, and the Quantum page never promises route planning. The admin dashboard includes a read-only **API probe** section listing matching allowlist entries (power, shield, radar/sensor, repair, distribution/priority) to detect when the game starts exposing new capabilities. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for details.
 
 ## Architecture
 
@@ -201,7 +203,7 @@ No WSL or Wine is needed on Windows: the Host is the same Rust code built for MS
 
 ## Admin dashboard (http://127.0.0.1:4780)
 
-- **Game:** connection status, frames received, last frame age, allowlisted actions, active alarms, ship; passphrase form (live mode only). The page is English by default and Italian on an Italian Host OS.
+- **Game:** connection status, frames received, last frame age, allowlisted actions, active alarms, ship, API capability probe; passphrase form (live mode only). The page is English by default and Italian on an Italian Host OS.
 - **Paired devices:** tablet list, connected/disconnected state, last seen, immediate revoke.
 - **Read only:** the tablet keeps receiving state and alarms but every command is rejected with `READ_ONLY`; the app mirrors the flag live (top-bar chip and disabled controls).
 - **Remembered passphrase:** the Game card shows whether the last passphrase is saved and offers **Forget passphrase** to delete it without interrupting the current session.
@@ -227,18 +229,19 @@ Details, default thresholds and limits: [docs/ALERTS.md](docs/ALERTS.md).
 ## Verification and tests
 
 ```bash
-cd host && cargo test --lib        # 31 tests: normalisation, alarms, demo, protocol, TLS, config, secrets, rate limit
+cd host && cargo test --lib        # 32 tests: normalisation, alarms, demo, protocol, TLS, config, secrets, capability probe, rate limit
 cd app  && ./gradlew assembleDebug # Android APK build
 ```
 
-- **Host:** unit tests cover the alarm engine (debounce, hysteresis, escalation, ack, snooze, reminders, missing data, contexts, stale telemetry, rule updates), proto frame normalisation, demo, configuration/pairing, remembered-passphrase storage, TLS and protocol.
-- **End-to-end verified in demo:** demo Host → WSS/TLS with pinning → real Android 16 tablet (HONOR HEY3-W00, 1600×2560) → link pairing, automatic reconnect after Host restart, commands (re-arm shields, toggles, quantum, rules), rule save reflected in `config.json`, foreground service notification.
-- **Live path verified:** with Star Citizen running under Wine the Host received real frames on `127.0.0.1:2942` (allowlist of 191 actions, `RSI Aurora Mk II` shown on the tablet). Real-session fixes included live read-only flag synchronisation and adding **Flight Ready** and **Power on/off ship**.
+- **Host:** unit tests cover the alarm engine (debounce, hysteresis, escalation, ack, snooze, reminders, missing data, contexts, stale telemetry, rule updates), proto frame normalisation, demo, configuration/pairing, remembered-passphrase storage, capability probe, TLS and protocol.
+- **End-to-end verified in demo:** demo Host → WSS/TLS with pinning → real Android 16 tablet (HONOR HEY3-W00, 1600×2560) → link pairing, automatic reconnect after Host restart, commands (re-arm shields, toggles, quantum, MFD shields switch, rules), rule save reflected in `config.json`, foreground service notification. MFD Deck checked in the grid and expanded views, including live shield-face changes after a command.
+- **Live path verified:** with Star Citizen running under Wine the Host received real frames on `127.0.0.1:2942` (allowlist of 191 actions, `RSI Aurora Mk II` shown on the tablet). Real-session fixes included live read-only flag synchronisation and adding **Flight Ready** and **Power on/off ship**. The live allowlist probe found **no** repair/restore, radar/sensor, power-distribution/allocation/priority actions: only `v_flightready`, `v_power_set_*`/`v_power_toggle*` and `v_weapon_pip_*` sight settings.
 - **Localisation:** app checked in English (per-app `en-US`) and Italian (OS `it-IT`); the Host binary and admin dashboard were checked in both languages via `LANG=en_US.UTF-8` / `LANG=it_IT.UTF-8`.
 
 ## Known limits and next steps
 
 - The app is designed for landscape; portrait layout is not implemented yet.
+- Power distribution/priority, radar power, component repairs, Repair All and soft-death state are not available in the official telemetry API; the MFD Deck does not simulate them.
 - The Host is a console daemon with a local web dashboard: tray icon, system-service autostart and signed installers are not included yet. The Windows executable is unsigned (SmartScreen may warn).
 - QR scanning uses embedded ZXing; pairing was verified with link/deep link. Camera scanning should be tested on physical hardware.
 - Alarm thresholds are initial proposals to tune in flight; MISL/HIT/PROX annunciators should be validated against live builds and ships.

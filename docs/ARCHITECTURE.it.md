@@ -24,7 +24,7 @@
 │   • StarPanelsRepository: WSS, pairing, riconnessione, watchdog, stato    │
 │   • AlertNotifier: suono, vibrazione, TTS locale guidati da notifySeq     │
 │   • MonitorService: foreground service connectedDevice                    │
-│   • UI: Volo, Sistemi, Armi, Quantum, Utilità, Centro allarmi             │
+│   • UI: Volo, MFD, Sistemi, Armi, Quantum, Utilità, Centro allarmi        │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -43,7 +43,7 @@ Non esiste alcun servizio cloud. L'Host e il tablet comunicano solo sulla LAN; i
 | `tls.rs` | Generazione/lettura del certificato autocertificato (`cert.pem`, `key.pem`), impronta SHA-256, `TlsAcceptor` rustls. |
 | `protocol.rs` | Messaggi client, URL `starpanels://pair?…`, QR SVG, messaggi server, rilevamento IP LAN. |
 | `server.rs` | Accettazione TLS + WebSocket, handshake `hello`, autenticazione con codice o token, broadcast, pannello admin e API locali. |
-| `engine.rs` | Loop principale a 10 Hz: demo/live, comandi, ack/snooze, modifica regole, costruzione snapshot e catalogo, stato per il pannello admin. |
+| `engine.rs` | Loop principale a 10 Hz: demo/live, comandi, ack/snooze, modifica regole, costruzione snapshot e catalogo, stato per il pannello admin, probe capacità (`probe_actions`) dell'allowlist viva. |
 | `game.rs` | Sessione live: `stream::spawn` dell'SDK CIG, inoltro di stato, frame, allowlist e `Link` RPC verso l'engine. |
 | `normalize.rs` | Conversione pura `TelemetryStreamResponse` → `Snapshot`; ogni campo opzionale resta `Option`. |
 | `demo.rs` | Nave dimostrativa, allowlist demo, comandi simulati, avanzamento di strumenti e quantum. |
@@ -129,6 +129,8 @@ Ordine dei controlli per ogni `command`:
 
 Per l'alimentazione principale l'app preferisce i comandi assoluti `v_power_set_on` / `v_power_set_off` in base a `power.powerplants` e usa `v_power_toggle` solo come fallback se i setter non sono nell'allowlist.
 
+`probe_actions` filtra l'allowlist per parole chiave che colmerebbero i limiti attuali (`repair`, `power`, `shield`, `sensor`, `radar`, `energy`, `pip`, `mfd`, `flightready`, `distribut`, `allocat`, `priority`). Il risultato è esposto come `game.probeActions` in `GET /api/status` e nel dettaglio **Probe API** del pannello admin. La verifica live sull'allowlist di 191 azioni (schema sc-5.0.4, Alpha 5.0.x) ha restituito solo `v_flightready`, `v_power_set_*`/`v_power_toggle*` e `v_weapon_pip_*`: nessuna azione di riparazione/ripristino, radar/sensori o distribuzione/allocazione/priorità energia. `v_weapon_pip_*` sono impostazioni del mirino lead/lag/combinazione, non power pips.
+
 Gli stati del gioco vengono normalizzati senza prefisso: `OK`, `UNKNOWN_ACTION`, `MAP_INACTIVE`, `RATE_LIMITED`, `FAILED`, `HOLD_NOT_ALLOWED`, `FILTERED`. Il client non cambia mai un toggle in modo ottimistico: mostra lo stato confermato dalla telemetria e usa il risultato del comando solo per messaggi e stato pendente.
 
 ### 2.7 Cross-platform Windows/Linux
@@ -162,7 +164,7 @@ L'app Android usa `ui/Localization.kt`: le stringhe sorgente sono chiavi inglesi
 | `MainActivity.kt` | Immersive landscape, deep link `starpanels://pair`, permesso notifiche, avvio/stop del servizio in base al pairing. |
 | `ui/theme/Theme.kt` | Palette “avionica pulita”, font Barlow/IBM Plex, stili. |
 | `ui/components/` | `Foundations.kt` (pannelli, chip, bottoni, segmented, switch, gauge, slider, logo) e `Chrome.kt` (top bar, rail, banner allarmi, dialog impostazioni). |
-| `ui/screens/` | `PairingScreen`, `MainShell`, `FlightScreen`, `SystemsScreen`, `WeaponsScreen`, `QuantumScreen`, `UtilityScreen`, `LogScreen`. |
+| `ui/screens/` | `PairingScreen`, `MainShell`, `FlightScreen`, `MfdScreen`, `SystemsScreen`, `WeaponsScreen`, `QuantumScreen`, `UtilityScreen`, `LogScreen`. Tutte le stringhe UI sono chiavi inglesi passate da `t()`; le traduzioni italiane sono in `ItStrings.kt`. |
 
 ### 3.2 Flusso di stato
 
@@ -184,6 +186,7 @@ L'app Android usa `ui/Localization.kt`: le stringhe sorgente sono chiavi inglesi
 - Un solo layout landscape (activity `sensorLandscape`), ottimizzato per 1138×711 dp (tablet 2560×1600 a densità 360) con pesi che si adattano a schermi 16:10.
 - `MainShell`: TopBar (stato link, nave, master mode, contesto, ora, campana, audio, impostazioni), banner allarmi (nascosti nella scheda Log), rail di navigazione, snackbar/toast, dialog impostazioni.
 - `FlightScreen`: strumenti, carburanti con soglie lette dal catalogo regole, scudi/scafo, quantum, sistemi, comandi rapidi e pulsanti **Flight Ready** / **Accendi-Spegni nave**.
+- `MfdScreen`: MFD Deck originale a quattro riquadri (Energia, Scudi, Armi, Controllo danni) con espansione a schermo intero per singolo riquadro. I comandi usano lo stesso gate dell'allowlist (`ActionContext`); stati in sola lettura e capacità non supportate vengono spiegati invece di essere simulati. Funziona anche senza nave con trattini e controlli disabilitati.
 - `SystemsScreen`: pulsanti **Flight Ready** e **Accendi/Spegni nave**, alimentazione scudi/armi/motori, stato dei gruppi di bordo, 9 toggle IFCS.
 - `WeaponsScreen`: elenco armi, preset, 8 celle di configurazione mirino/fuoco, contromisure in sola lettura, sintesi integrità, nota sui confini API.
 - `QuantumScreen`: stato e progressi del drive, metriche destino/ETA/distanza, carburante QT, master mode, modalità operatore, nota sui limiti.
@@ -193,10 +196,11 @@ L'app Android usa `ui/Localization.kt`: le stringhe sorgente sono chiavi inglesi
 
 ## 4. Test e verifica
 
-- `cargo test --lib` in `host/`: 31 test (engine allarmi, regole, engine/demo, normalizzazione, configurazione/pairing, salvataggio passphrase, protocollo, TLS, rate limit), eseguiti con stringhe inglesi deterministiche.
+- `cargo test --lib` in `host/`: 32 test (engine allarmi, regole, engine/demo, normalizzazione, configurazione/pairing, salvataggio passphrase, probe capacità, protocollo, TLS, rate limit), eseguiti con stringhe inglesi deterministiche.
 - Build Android: `./gradlew assembleDebug`.
 - Verifica manuale eseguita su tablet Android 16 reale con Host demo: pairing via deep link, layout di tutte le schede, comando `Riarma scudi` con risoluzione allarme, modifica regola H2 persistita, notifica foreground service.
-- La sessione live è stata verificata con Star Citizen in esecuzione sotto Wine: frame reali su `127.0.0.1:2942`, 191 azioni allowlisted, `RSI Aurora Mk II` sul tablet. In esercizio sono stati corretti il riallineamento del flag solo-lettura e l'aggiunta dei comandi Flight Ready e Accendi/Spegni nave.
+- La sessione live è stata verificata con Star Citizen in esecuzione sotto Wine: frame reali su `127.0.0.1:2942`, 191 azioni allowlisted, `RSI Aurora Mk II` sul tablet. In esercizio sono stati corretti il riallineamento del flag solo-lettura e l'aggiunta dei comandi Flight Ready e Accendi/Spegni nave. Il probe live dell'allowlist ha confermato l'assenza di azioni di riparazione, radar/sensori e distribuzione energia.
+- MFD Deck verificato sul tablet fisico in demo (griglia + riquadro espanso, switch scudi che aggiorna livello/settori e risolve l'allarme) e con telemetria live in attesa di una nave.
 - Lingua: app verificata in inglese (lingua per-app `en-US`) e italiano (OS `it-IT`); Host, banner e pannello admin verificati in inglese e italiano con `LANG=en_US.UTF-8` / `LANG=it_IT.UTF-8`.
 
 ## 5. Scelte e compromessi

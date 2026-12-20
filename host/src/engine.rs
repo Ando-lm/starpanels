@@ -149,6 +149,7 @@ pub async fn run_engine(
                         alerts_active: counts.0,
                         alerts_critical: counts.1,
                         alerts_warning: counts.2,
+                        probe_actions: probe_actions(&demo_actions),
                         demo: true,
                     });
                     let text = snapshot_json(&snap);
@@ -203,6 +204,7 @@ pub async fn run_engine(
                         alerts_active: counts.0,
                         alerts_critical: counts.1,
                         alerts_warning: counts.2,
+                        probe_actions: probe_actions(&live.actions),
                         demo: false,
                     });
                     let text = snapshot_json(&snap);
@@ -453,6 +455,25 @@ fn rebuild_catalog(
     shared.broadcast_text(latest_catalog_json);
 }
 
+/// Lists allowlist entries that could close the current API gaps (power distribution, repairs,
+/// radar/sensor control). Used by the dashboard/API as a lightweight capability probe.
+fn probe_actions(actions: &[ActionInfo]) -> Vec<String> {
+    const KEYWORDS: [&str; 12] = [
+        "repair", "power", "shield", "sensor", "radar", "energy", "pip", "mfd", "flightready",
+        "distribut", "allocat", "priority",
+    ];
+    let mut names: Vec<String> = actions
+        .iter()
+        .filter(|a| {
+            let lower = a.name.to_ascii_lowercase();
+            KEYWORDS.iter().any(|k| lower.contains(k))
+        })
+        .map(|a| a.name.clone())
+        .collect();
+    names.sort();
+    names
+}
+
 fn alert_counts(alerts: &AlertsInfo) -> (usize, usize, usize) {
     let total = alerts.active.len();
     let critical = alerts.active.iter().filter(|a| a.severity == "critical").count();
@@ -528,6 +549,29 @@ mod tests {
         assert!(!gate.allow("a", t0 + Duration::from_millis(100)));
         assert!(gate.allow("b", t0 + Duration::from_millis(100)));
         assert!(gate.allow("a", t0 + Duration::from_millis(200)));
+    }
+
+    #[test]
+    fn probe_actions_lists_power_shield_repair_and_distribution_candidates() {
+        let actions = vec![
+            ActionInfo { name: "v_power_set_shields_on".into(), category: "spaceship_power".into(), holdable: false },
+            ActionInfo { name: "v_weapon_pip_set_lag".into(), category: "spaceship_weapons".into(), holdable: false },
+            ActionInfo { name: "v_repair_all".into(), category: "spaceship_repair".into(), holdable: false },
+            ActionInfo { name: "v_power_distribution_priority".into(), category: "spaceship_power".into(), holdable: false },
+            ActionInfo { name: "v_radar_power_set".into(), category: "spaceship_power".into(), holdable: false },
+            ActionInfo { name: "v_landing_gear_toggle".into(), category: "spaceship_general".into(), holdable: false },
+        ];
+        let probe = probe_actions(&actions);
+        assert_eq!(
+            probe,
+            vec![
+                "v_power_distribution_priority",
+                "v_power_set_shields_on",
+                "v_radar_power_set",
+                "v_repair_all",
+                "v_weapon_pip_set_lag",
+            ]
+        );
     }
 
     #[test]

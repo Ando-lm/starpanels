@@ -14,7 +14,7 @@ Nella pagina delle release — **https://github.com/Ando-lm/starpanels/releases/
 |---|---|---|
 | `starpanels-host-windows-x64.exe` | Host per Windows 10/11 a 64 bit | Sul PC dove gira Star Citizen |
 | `starpanels-host-linux-x64` | Host per Linux a 64 bit (gioco nativo o in Wine/Proton) | Sul PC dove gira Star Citizen |
-| `StarPanels-android-0.1.2-debug.apk` | App per tablet Android (prima alpha, firmata con chiave di debug) | Sul tablet |
+| `StarPanels-android-0.1.3-debug.apk` | App per tablet Android (alpha, firmata con chiave di debug) | Sul tablet |
 | `SHA256SUMS.txt` | Impronte SHA-256 dei file | Per verifica facoltativa |
 
 L'Host è un programma compagno che gira **sullo stesso PC del gioco**: legge la telemetria dal servizio locale di Star Citizen, calcola gli allarmi e la espone al tablet sulla rete locale. Il tablet non si collega mai direttamente alla porta del gioco e non contiene la passphrase.
@@ -66,7 +66,7 @@ Se la cartella del gioco è in un prefix Wine/Proton, `user.cfg` va nella stessa
 4. Al primo avvio Windows Defender Firewall può chiedere l'autorizzazione: consenti l'accesso solo su **reti private**. La porta usata è TCP `4747` (modificabile con `--port`).
 5. Se Windows mostra l'avviso SmartScreen è perché l'eseguibile non è firmato con un certificato commerciale: scegli **Ulteriori informazioni → Esegui comunque** solo se hai scaricato il file da questa release GitHub.
 6. Apri nel browser **http://127.0.0.1:4780**.
-7. Nella scheda **Gioco** incolla la passphrase copiata da Star Citizen e premi **Connetti al gioco**. Quando lo stato diventa **Collegata · dati in arrivo** l'Host sta ricevendo la telemetria. La passphrase viene ricordata in un file privato nella cartella dati dell'Host, così ai riavvii successivi l'Host si ricollega da solo; il badge **Passphrase ricordata** e il pulsante **Dimentica passphrase** nella stessa scheda mostrano e cancellano la copia salvata.
+7. Nella scheda **Gioco** incolla la passphrase copiata da Star Citizen e premi **Connetti al gioco**. La sezione **Probe API** nella stessa scheda elenca quali azioni di energia, scudi, riparazione, radar/sensori e distribuzione sono presenti nell'allowlist del gioco. Quando lo stato diventa **Collegata · dati in arrivo** l'Host sta ricevendo la telemetria. La passphrase viene ricordata in un file privato nella cartella dati dell'Host, così ai riavvii successivi l'Host si ricollega da solo; il badge **Passphrase ricordata** e il pulsante **Dimentica passphrase** nella stessa scheda mostrano e cancellano la copia salvata.
 8. Lascia aperta la finestra dell'Host mentre giochi (Ctrl+C per uscire).
 
 ### Linux
@@ -134,14 +134,14 @@ Puoi installare l'APK in due modi.
 
    ```bash
    adb devices
-   adb install -r StarPanels-android-0.1.2-debug.apk
+   adb install -r StarPanels-android-0.1.3-debug.apk
    ```
 
 3. Apri **StarPanels** sul tablet.
 
 ### Senza PC (download diretto sul tablet)
 
-1. Apri la pagina della release dal browser del tablet e scarica `StarPanels-android-0.1.2-debug.apk`.
+1. Apri la pagina della release dal browser del tablet e scarica `StarPanels-android-0.1.3-debug.apk`.
 2. Quando Android chiede di consentire l'installazione di app da questa origine, abilitalo per il browser o il file manager e completa l'installazione.
 3. Apri **StarPanels**.
 
@@ -176,6 +176,7 @@ Se il tablet non si collega:
 
 - In alto trovi lo stato del collegamento: **LIVE** (dati reali), **DEMO** (nave dimostrativa), **NON COLLEGATO** / **IN ATTESA** (gioco non collegato o dati non aggiornati), **LINK PERSO** (tablet non raggiunge l'Host).
 - Nella schermata **Volo** trovi strumenti, carburanti, scudi/scafo, quantum, sistemi e i pulsanti **FLIGHT READY** e **ACCENDI / SPEGNI NAVE**.
+- **MFD** mostra il deck MFD: **Energia** (Flight Ready, accensione nave, gruppi scudi/armi/motori, stati in sola lettura di reattori/raffreddatori/supporto vitale/gravità/sensori), **Scudi** (livello complessivo e settori), **Armi** (prontezza, elenco, contromisure, configurazione mirino) e **Controllo danni** (scafo, 10 annunciatori di sottosistema, in sola lettura). Tocca **Espandi** per aprire un riquadro a schermo intero e **Torna al deck** per rientrare. Power pips di distribuzione, riparazioni e Ripara tutto non sono nell'API del gioco e non compaiono come pulsanti.
 - **Sistemi** contiene alimentazione, gruppi di bordo e toggle IFCS.
 - **Armi** mostra armi, contromisure e configurazione mirino (fuoco e lancio contromisure non sono esposti dall'API del gioco).
 - **Quantum** mostra stato, target, ETA, distanza e modalità; **Utilità** luci, carrello, porte, radar/ATC/hail e comandi di emergenza con pressione prolungata; **Log** registro allarmi ed editor delle regole.

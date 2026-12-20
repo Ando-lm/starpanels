@@ -24,7 +24,7 @@
 │   • StarPanelsRepository: WSS, pairing, reconnect, watchdog │
 │   • AlertNotifier: local sound, vibration, TTS via notifySeq │
 │   • MonitorService: connectedDevice foreground service      │
-│   • UI: Flight, Systems, Weapons, Quantum, Utility, Log     │
+│   • UI: Flight, MFD, Systems, Weapons, Quantum, Utility, Log│
 │   • runtime localisation: English default, Italian on IT OS │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -44,7 +44,7 @@ There is no cloud service. Host and tablet only communicate on the LAN; the tabl
 | `tls.rs` | Self-signed certificate generation/loading (`cert.pem`, `key.pem`), SHA-256 fingerprint, rustls acceptor. |
 | `protocol.rs` | Client messages, `starpanels://pair?…` invite URLs, QR SVG, server messages, LAN IP detection. |
 | `server.rs` | TLS + WebSocket accept, `hello` handshake, pairing-code or token auth, broadcast, admin dashboard/API (serves English or Italian page based on Host language). |
-| `engine.rs` | 10 Hz main loop: demo/live, commands, ack/snooze, rule edits, snapshot and catalogue construction, admin status. |
+| `engine.rs` | 10 Hz main loop: demo/live, commands, ack/snooze, rule edits, snapshot and catalogue construction, admin status, capability probe (`probe_actions`) of the live allowlist. |
 | `game.rs` | Live session: CIG SDK `stream::spawn`, forwarding status, frames, allowlist and RPC `Link` to the engine. |
 | `normalize.rs` | Pure conversion `TelemetryStreamResponse` → `Snapshot`; optional fields stay `Option`. |
 | `demo.rs` | Demo ship, demo allowlist (including Flight Ready), simulated commands, instruments and quantum progression. |
@@ -132,6 +132,8 @@ Game statuses are normalised without prefix: `OK`, `UNKNOWN_ACTION`, `MAP_INACTI
 
 For main ship power the app prefers the absolute setters `v_power_set_on` / `v_power_set_off` based on `power.powerplants`, falling back to `v_power_toggle` only if the setters are absent from the allowlist. `v_flightready` powers the ship for flight.
 
+`probe_actions` filters the allowlist for keywords that would close current API gaps (`repair`, `power`, `shield`, `sensor`, `radar`, `energy`, `pip`, `mfd`, `flightready`, `distribut`, `allocat`, `priority`). The result is exposed as `game.probeActions` in `GET /api/status` and in the admin **API probe** details. Live check on the 191-action allowlist (sc-5.0.4 schema, Alpha 5.0.x) returned only `v_flightready`, `v_power_set_*`/`v_power_toggle*` and `v_weapon_pip_*`: no repair/restore, no radar/sensor, no power-distribution/allocation/priority actions. `v_weapon_pip_*` are sight lead/lag/combination settings, not power pips.
+
 ### 2.7 Cross-platform Windows/Linux
 
 The core (engine, alarms, protocol, TLS, config, SDK) has no platform-specific code. Differences are limited to compilation/packaging (MSVC on Windows, glibc on Linux), private file permissions, firewall/installation instructions and the default data directory (`dirs::data_dir()/starpanels`). The GitHub Actions workflow builds and tests both targets, with static CRT on Windows.
@@ -158,7 +160,7 @@ English is the source/default language for code, rules and messages. At runtime 
 | `ui/Localization.kt`, `ui/ItStrings.kt` | English-source runtime localisation: `t("English key", args…)`; if the OS/app locale is Italian the string is looked up in `ItStrings`, otherwise the English key is used. Android 13+ per-app language preferences are honoured because the check uses `Locale.getDefault()`. |
 | `ui/theme/Theme.kt` | “Clean avionics” palette, Barlow/IBM Plex fonts, styles. |
 | `ui/components/` | `Foundations.kt` (panels, chips, buttons, segmented, switches, gauges, slider, logo) and `Chrome.kt` (top bar, rail, alarm banners, settings dialog). |
-| `ui/screens/` | `PairingScreen`, `MainShell`, `FlightScreen`, `SystemsScreen`, `WeaponsScreen`, `QuantumScreen`, `UtilityScreen`, `LogScreen`. All UI literals are English source keys routed through `t()`; Italian translations live in `ItStrings.kt`. |
+| `ui/screens/` | `PairingScreen`, `MainShell`, `FlightScreen`, `MfdScreen`, `SystemsScreen`, `WeaponsScreen`, `QuantumScreen`, `UtilityScreen`, `LogScreen`. All UI literals are English source keys routed through `t()`; Italian translations live in `ItStrings.kt`. |
 
 ### 3.2 State flow
 
@@ -180,6 +182,7 @@ English is the source/default language for code, rules and messages. At runtime 
 - Single landscape layout (`sensorLandscape`), optimised for 1138×711 dp (2560×1600 tablet at 360 density) with weights adapting to 16:10 screens.
 - `MainShell`: top bar (link state, ship, master mode, context, clock, bell, audio, settings), alarm banners (hidden on the Log tab), navigation rail, toast, settings dialog.
 - `FlightScreen`: instruments, fuel gauges using thresholds from the rule catalogue, shields/hull, quantum, systems, quick commands, **Flight Ready** and **Power on/off ship**.
+- `MfdScreen`: original four-panel MFD Deck (Power, Shields, Weapons, Damage Control) with per-panel full-screen expansion. Commands reuse the same allowlist gate (`ActionContext`); read-only states and unsupported capabilities are explained instead of simulated. Works without a ship with dashes and disabled controls.
 - `SystemsScreen`: **Flight Ready** and **Power on/off ship**, shield/weapon/engine power, onboard system state, 9 IFCS toggles.
 - `WeaponsScreen`: weapon list, preset, 8 sight/fire setting cells, read-only countermeasures, integrity summary, API-limits note.
 - `QuantumScreen`: drive state and progress, destination/ETA/distance, QT fuel, master mode, operator mode, API-limits note.
@@ -189,10 +192,11 @@ English is the source/default language for code, rules and messages. At runtime 
 
 ## 4. Tests and verification
 
-- `cargo test --lib` in `host/`: 31 tests (alarm engine, rules, engine/demo, normalisation, configuration/pairing, remembered-passphrase storage, protocol, TLS, rate limit). Tests run with English strings so assertions are deterministic.
+- `cargo test --lib` in `host/`: 32 tests (alarm engine, rules, engine/demo, normalisation, configuration/pairing, remembered-passphrase storage, capability probe, protocol, TLS, rate limit). Tests run with English strings so assertions are deterministic.
 - Android build: `./gradlew assembleDebug`.
 - Manual verification on a real Android 16 tablet (HONOR HEY3-W00): pairing, all screens, commands, rule persistence, foreground service. UI verified in English (per-app `en-US`) and Italian (OS `it-IT`).
-- Live verification with Star Citizen under Wine: real frames on `127.0.0.1:2942`, 191 allowlisted actions, `RSI Aurora Mk II` on the tablet; read-only sync, Flight Ready and ship power controls added during live testing.
+- Live verification with Star Citizen under Wine: real frames on `127.0.0.1:2942`, 191 allowlisted actions, `RSI Aurora Mk II` on the tablet; read-only sync, Flight Ready and ship power controls added during live testing. Live allowlist probe confirmed no repair, radar/sensor or power-distribution actions.
+- MFD Deck verified on the physical tablet in demo mode (grid + expanded panel, shields switch updating level/faces and clearing the alarm) and with live telemetry awaiting a ship.
 - Host/admin language verified on Linux via `LANG=en_US.UTF-8` and `LANG=it_IT.UTF-8`: English and Italian startup banners, admin pages and catalogue/alarm text.
 
 ## 5. Design choices and trade-offs

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.GpsFixed
 import androidx.compose.material.icons.outlined.GridView
@@ -65,6 +66,7 @@ import gg.starpanels.app.ui.timeHm
 
 enum class MainTab(val label: String, val icon: ImageVector) {
     FLIGHT(t("Flight"), Icons.Outlined.Explore),
+    MFD(t("MFD"), Icons.Outlined.Dashboard),
     SYSTEMS(t("Systems"), Icons.Outlined.Layers),
     WEAPONS(t("Weapons"), Icons.Outlined.GpsFixed),
     QUANTUM("Quantum", Icons.Outlined.Public),

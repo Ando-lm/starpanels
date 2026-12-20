@@ -1,6 +1,6 @@
 [package]
 name = "starpanels-host"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 description = "StarPanels companion host: bridges Star Citizen's local telemetry service to the StarPanels Android tablet app."
 publish = false

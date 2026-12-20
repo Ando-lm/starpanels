@@ -48,6 +48,8 @@ pub struct GameAdminStatus {
     pub alerts_active: usize,
     pub alerts_critical: usize,
     pub alerts_warning: usize,
+    /// Power/repair/radar-related allowlist entries exposed by the running game build (capability probe).
+    pub probe_actions: Vec<String>,
     pub demo: bool,
 }
 

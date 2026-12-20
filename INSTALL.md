@@ -14,7 +14,7 @@ On the latest release page — **https://github.com/Ando-lm/starpanels/releases/
 |---|---|---|
 | `starpanels-host-windows-x64.exe` | Host for Windows 10/11 64-bit | On the PC running Star Citizen |
 | `starpanels-host-linux-x64` | Host for Linux 64-bit (native game or Wine/Proton) | On the PC running Star Citizen |
-| `StarPanels-android-0.1.2-debug.apk` | Tablet app (first alpha, signed with the Android debug key) | On the Android tablet |
+| `StarPanels-android-0.1.3-debug.apk` | Tablet app (alpha, signed with the Android debug key) | On the Android tablet |
 | `SHA256SUMS.txt` | SHA-256 hashes of the files | For optional verification |
 
 The Host is a companion program running **on the same PC as the game**: it reads telemetry from Star Citizen's local service, evaluates alarms and exposes them to the tablet on the local network. The tablet never talks to the game port directly and never stores the passphrase.
@@ -62,7 +62,7 @@ If the game folder is inside a Wine/Proton prefix, `user.cfg` goes in the same c
 4. On first launch Windows Defender Firewall may ask for permission: allow access on **private networks** only. The default port is TCP `4747` (change with `--port`).
 5. Windows SmartScreen may warn because the executable is not signed with a commercial certificate: choose **More info → Run anyway** only if you downloaded the file from this GitHub release.
 6. Open **http://127.0.0.1:4780** in a browser.
-7. In the **Game** card, paste the passphrase copied from Star Citizen and press **Connect to game**. When the status becomes **Connected · data streaming**, the Host is receiving telemetry. The passphrase is remembered in a private file inside the Host data directory so the Host reconnects by itself after the next restart; the **Passphrase remembered** pill and **Forget passphrase** button in the same card show and clear it.
+7. In the **Game** card, paste the passphrase copied from Star Citizen and press **Connect to game**. The **API probe** section in the same card lists which power, shield, repair, radar/sensor and distribution actions are currently in the game allowlist. When the status becomes **Connected · data streaming**, the Host is receiving telemetry. The passphrase is remembered in a private file inside the Host data directory so the Host reconnects by itself after the next restart; the **Passphrase remembered** pill and **Forget passphrase** button in the same card show and clear it.
 8. Leave the Host window open while playing (Ctrl+C to exit).
 
 ### Linux
@@ -134,14 +134,14 @@ You can install the APK in two ways.
 
    ```bash
    adb devices
-   adb install -r StarPanels-android-0.1.2-debug.apk
+   adb install -r StarPanels-android-0.1.3-debug.apk
    ```
 
 3. Open **StarPanels** on the tablet.
 
 ### Without a PC (direct download on the tablet)
 
-1. Open the release page in the tablet browser and download `StarPanels-android-0.1.2-debug.apk`.
+1. Open the release page in the tablet browser and download `StarPanels-android-0.1.3-debug.apk`.
 2. When Android asks to allow installing apps from this source, allow it for the browser or file manager and finish the installation.
 3. Open **StarPanels**.
 
@@ -178,6 +178,7 @@ If the tablet does not connect:
 
 - The top bar shows the link state: **LIVE** (real data), **DEMO** (demo ship), **NOT CONNECTED** / **WAITING** (game not connected or stale data), **LINK LOST** (tablet cannot reach the Host).
 - **Flight** shows instruments, fuel, shields/hull, quantum, systems and the **FLIGHT READY** and **POWER ON/OFF SHIP** buttons.
+- **MFD** shows the MFD Deck: **Power** (Flight Ready, ship power, shields/weapons/engines groups, read-only reactor/cooler/life support/gravity/sensor states), **Shields** (overall level and face sectors), **Weapons** (readiness, list, countermeasures, sight settings) and **Damage Control** (hull, 10 subsystem annunciators, read-only). Tap **Expand** to open one panel full screen and **Back to deck** to return. Power distribution pips, repair actions and Repair All are not in the game API and are not shown as buttons.
 - **Systems** contains power groups, onboard systems and IFCS toggles.
 - **Weapons** shows weapons, countermeasures and sight/fire settings (firing and countermeasure deployment are not exposed by the game API).
 - **Quantum** shows state, target, ETA, distance and modes; **Utility** contains lights, landing gear, doors, radar/ATC/hail and emergency commands with press-and-hold; **Log** is the alarm log and rule editor.

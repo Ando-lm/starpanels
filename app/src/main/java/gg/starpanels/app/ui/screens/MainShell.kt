@@ -106,6 +106,7 @@ fun MainShell(
                 ) {
                     when (tab) {
                         MainTab.FLIGHT -> FlightScreen(state = state, onCommand = onCommand, modifier = Modifier.fillMaxSize())
+                        MainTab.MFD -> MfdScreen(state = state, onCommand = onCommand, modifier = Modifier.fillMaxSize())
                         MainTab.SYSTEMS -> SystemsScreen(state = state, onCommand = onCommand, modifier = Modifier.fillMaxSize())
                         MainTab.WEAPONS -> WeaponsScreen(state = state, onCommand = onCommand, modifier = Modifier.fillMaxSize())
                         MainTab.QUANTUM -> QuantumScreen(state = state, onCommand = onCommand, modifier = Modifier.fillMaxSize())

@@ -20,7 +20,7 @@ Ultima release pubblica: **[github.com/Ando-lm/starpanels/releases/latest](https
 |---|---|---|
 | Windows 10/11 x64 | `starpanels-host-windows-x64.exe` | Host per Star Citizen nativo |
 | Linux x64 | `starpanels-host-linux-x64` | Host nativo, anche con gioco in Wine/Proton |
-| Android 10+ | `StarPanels-android-0.1.2-debug.apk` | Prima alpha, firmata con chiave di debug |
+| Android 10+ | `StarPanels-android-0.1.3-debug.apk` | Alpha, firmata con chiave di debug |
 
 La guida passo passo (telemetria, firewall, abbinamento, primo utilizzo, aggiornamenti) è in **[INSTALL.it.md](INSTALL.it.md)**. Le sezioni successive spiegano configurazione, architettura e sviluppo.
 
@@ -35,8 +35,9 @@ La guida passo passo (telemetria, firewall, abbinamento, primo utilizzo, aggiorn
 ## Cosa fa
 
 - **Telemetria live** dal servizio locale di Star Citizen: velocità, altitudine, prua, carburante H2 e quantico, boost, scudi e settori, scafo, alimentazione, IFCS, quantum drive, armi e contromisure, annunciatori, posizione, contratto, diagnostica.
+- **MFD Deck**: una pagina MFD originale a quattro riquadri (Energia, Scudi, Armi, Controllo danni) costruita solo con telemetria della nave e azioni allowlisted. Ogni riquadro può essere espanso a tutto il deck. I controlli energia sono limitati ai gruppi ON/OFF confermati dalla telemetria; gli scudi mostrano livello complessivo e settori; le armi mostrano prontezza, elenco, contromisure e configurazione mirino; Controllo danni è in sola lettura. I controlli non supportati sono disabilitati o spiegati, mai simulati.
 - **Allarmi con stato**: carburante H2/QT, scudi disabilitati, scudi sotto soglia, scafo, missile/impatto/prossimità, boost esaurito, propulsione offline, ossigeno/salute del pilota, armi non pronte e contromisure esaurite in combattimento. Ogni allarme ha debounce, isteresi, riconoscimento, silenziamento, promemoria e canali locali (suono, vibrazione, TTS).
-- **Comandi allowlisted** con conferma dello stato: **Flight Ready** e **Accendi/Spegni nave** (in Volo e Sistemi), alimentazione scudi/armi/motori, IFCS, master mode, carrello, luci, porte, quantum, configurazione mirino, radar/ATC/hail e comandi di emergenza con pressione prolungata di 1,5 s.
+- **Comandi allowlisted** con conferma dello stato (in Volo, MFD e Sistemi): **Flight Ready** e **Accendi/Spegni nave**, alimentazione scudi/armi/motori, IFCS, master mode, carrello, luci, porte, quantum, configurazione mirino, radar/ATC/hail e comandi di emergenza con pressione prolungata di 1,5 s.
 - **Solo rete locale**: nessun account, nessun cloud, nessuna telemetria fuori dalla LAN. L'Host ricorda l'ultima passphrase del gioco in un file privato della propria cartella dati (permessi `0600` su Unix) per ricollegarsi da solo al riavvio; non viene mai scritta nei log o inviata al tablet e può essere dimenticata dal pannello admin o disabilitata con `--no-remember-passphrase`.
 - **Stessa app Android** per Host Windows e Linux: cambia solo il pacchetto dell'Host.
 
@@ -46,12 +47,13 @@ Il servizio telemetry di Star Citizen è un gRPC locale con circa 150 campi e un
 
 - radar, contatti, bersagli o coordinate;
 - fuoco delle armi, lancio di decoy/noise, cambio del gruppo armi;
-- distribuzione di energia a triangolo o power pips (solo booleani on/off dei gruppi);
+- distribuzione di energia a triangolo, priorità per sistema o power pips (solo booleani on/off dei gruppi; le azioni allowlisted `v_weapon_pip_*` sono impostazioni del mirino lead/lag, non di energia);
+- salute dei componenti, stato soft-death, azioni di riparazione o **Ripara tutto** (solo `vehicle.health` complessivo e 10 annunciatori di sottosistema);
 - assi analogici, throttle, keybind, mouse o testo;
 - munizioni, mining/salvage in tempo reale, pianificazione rotta;
 - azioni automatiche: la licenza consente solo comandi avviati deliberatamente dal giocatore.
 
-Per questo la pagina Armi mostra stato e configurazione ma **non** ha pulsanti Fuoco/Decoy, e la pagina Quantum non promette una pianificazione di rotta. Vedi [docs/ARCHITECTURE.it.md](docs/ARCHITECTURE.it.md) per i dettagli.
+Per questo la pagina Armi e l'MFD Armi mostrano stato e configurazione ma **non** hanno pulsanti Fuoco/Decoy, l'MFD Controllo danni **non** ha un pulsante Ripara, e la pagina Quantum non promette una pianificazione di rotta. Il pannello admin include una sezione **Probe API** in sola lettura con le voci allowlisted corrispondenti (energia, scudi, radar/sensori, riparazione, distribuzione/priorità) per rilevare quando il gioco esporrà nuove capacità. Vedi [docs/ARCHITECTURE.it.md](docs/ARCHITECTURE.it.md) per i dettagli.
 
 ## Architettura
 
@@ -204,7 +206,7 @@ Su Windows non serve WSL né Wine: l'Host è lo stesso codice Rust compilato per
 
 ## Pannello admin (http://127.0.0.1:4780)
 
-- **Gioco:** stato della connessione, frame ricevuti, età dell'ultimo frame, azioni allowlisted, allarmi attivi, nave; modulo per inserire la passphrase (solo in modalità live).
+- **Gioco:** stato della connessione, frame ricevuti, età dell'ultimo frame, azioni allowlisted, allarmi attivi, nave, probe API delle capacità; modulo per inserire la passphrase (solo in modalità live).
 - **Dispositivi abbinati:** elenco dei tablet, stato collegato/non collegato, ultimo contatto, revoca immediata.
 - **Solo lettura:** il tablet continua a ricevere stato e allarmi ma ogni comando viene rifiutato con `READ_ONLY`. Il flag viene mostrato in tempo reale nell'app (chip “Solo lettura” nella barra superiore e controlli disabilitati).
 - **Passphrase ricordata:** la scheda Gioco mostra se l'ultima passphrase è salvata e offre **Dimentica passphrase** per eliminarla senza interrompere la sessione attuale.
@@ -230,21 +232,21 @@ Dettagli, soglie di default e limiti: [docs/ALERTS.it.md](docs/ALERTS.it.md) · 
 ## Verifica e test
 
 ```bash
-cd host && cargo test --lib        # 31 test: normalizzazione, allarmi, demo, protocollo, TLS, config, segreti, rate limit
+cd host && cargo test --lib        # 32 test: normalizzazione, allarmi, demo, protocollo, TLS, config, segreti, probe capacità, rate limit
 cd app  && ./gradlew assembleDebug # build APK
 ```
 
-- **Host:** test unitari su engine allarmi (debounce, isteresi, escalation, ack, snooze, promemoria, dati mancanti, contesti, stale, update regole), normalizzazione frame proto, demo, configurazione/pairing, salvataggio della passphrase, TLS, protocollo.
-- **End-to-end verificato in demo:** Host demo → WSS/TLS con pinning → tablet Android 16 reale (HONOR HEY3-W00, 1600×2560) → pairing via link, riconnessione automatica dopo riavvio Host, comandi (`Riarma scudi`, toggle, quantum, regole), salvataggio regola riflesso in `config.json`, notifica foreground service.
-- **Percorso live:** verificato con Star Citizen in esecuzione sotto Wine — frame reali ricevuti su `127.0.0.1:2942`, allowlist di 191 azioni, nave `RSI Aurora Mk II` visualizzata sul tablet. In una sessione reale sono stati inoltre corretti il flag “Solo lettura” non sincronizzato nell'app e l'assenza dei comandi **Flight Ready** e **Accendi/Spegni nave**.
+- **Host:** test unitari su engine allarmi (debounce, isteresi, escalation, ack, snooze, promemoria, dati mancanti, contesti, stale, update regole), normalizzazione frame proto, demo, configurazione/pairing, salvataggio della passphrase, probe capacità, TLS, protocollo.
+- **End-to-end verificato in demo:** Host demo → WSS/TLS con pinning → tablet Android 16 reale (HONOR HEY3-W00, 1600×2560) → pairing via link, riconnessione automatica dopo riavvio Host, comandi (`Riarma scudi`, toggle, quantum, switch scudi MFD, regole), salvataggio regola riflesso in `config.json`, notifica foreground service. MFD Deck verificato in griglia e a schermo intero, incluso l'aggiornamento dei settori scudi dopo un comando.
+- **Percorso live:** verificato con Star Citizen in esecuzione sotto Wine — frame reali ricevuti su `127.0.0.1:2942`, allowlist di 191 azioni, nave `RSI Aurora Mk II` visualizzata sul tablet. In una sessione reale sono stati inoltre corretti il flag “Solo lettura” non sincronizzato nell'app e l'assenza dei comandi **Flight Ready** e **Accendi/Spegni nave**. Il probe live dell'allowlist non ha trovato azioni di riparazione/ripristino, radar/sensori o distribuzione/allocazione/priorità energia: solo `v_flightready`, `v_power_set_*`/`v_power_toggle*` e impostazioni mirino `v_weapon_pip_*`.
 - **Localizzazione:** app verificata in inglese (lingua per-app `en-US`) e italiano (OS `it-IT`); Host, banner e pannello admin verificati in inglese e italiano con `LANG=en_US.UTF-8` / `LANG=it_IT.UTF-8`.
 
 ## Limiti noti e prossimi passi
 
 - L'app è progettata per il landscape; il layout portrait non è ancora previsto.
+- Distribuzione/priorità energia, alimentazione radar, riparazioni componenti, Ripara tutto e stato soft-death non sono disponibili nell'API telemetry ufficiale; l'MFD Deck non li simula.
 - L'Host è un daemon con pannello web locale: tray icon, avvio automatico come servizio di sistema e installer firmati non sono ancora inclusi.
 - La scansione QR usa ZXing embedded; il flusso di abbinamento è stato verificato con link/deep link, la scansione fotocamera va provata su hardware reale.
-- I testi dell'app sono in italiano.
 - Le soglie degli allarmi sono proposte iniziali da tarare in volo; gli annunciatori MISL/HIT/PROX vanno verificati con i valori reali della build di gioco.
 - Lo schema telemetry può cambiare a ogni patch: aggiorna i crate CIG in `host/Cargo.toml` e riesegui i test.
 - Funzioni future: profili per nave, tray/installer, export locale del registro, condivisione di pacchetti di regole, supporto portrait.
